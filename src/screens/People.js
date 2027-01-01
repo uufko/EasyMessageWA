@@ -1,14 +1,16 @@
 import React, {useMemo, useState} from 'react';
 import {Pressable, SectionList, StyleSheet, View} from 'react-native';
 import {useDispatch, useSelector} from 'react-redux';
-import {displayPhone} from '../phone';
+import {displayPhone, fieldNumber} from '../phone';
 import {actions, groupPeople} from '../store/slice';
 import {
   ActionRow,
   Button,
+  Disc,
   Empty,
   Field,
   Header,
+  Icon,
   IconButton,
   Sheet,
   Txt,
@@ -46,7 +48,8 @@ const PersonSheet = ({person, onClose, onDelete}) => {
         onSubmitEditing={save}
       />
       <ActionRow
-        icon={person.favorite ? 'star' : 'starOutline'}
+        icon="star"
+        filled={person.favorite}
         color={person.favorite ? theme.accent : undefined}
         label={person.favorite ? t.unfavorite : t.favorite}
         onPress={() =>
@@ -62,15 +65,76 @@ const PersonSheet = ({person, onClose, onDelete}) => {
   );
 };
 
-const People = ({onPick, onPickMessage, notify, action}) => {
+const when = at => (at > 0 ? formatWhen(at).replace(`${t.today} `, '') : '');
+
+// Menü üç yoldan açılır: daireye dokunma, uzun basma, erişilebilirlik eylemi.
+const menuProps = (name, open) => ({
+  onLongPress: open,
+  accessibilityActions: [{name: 'edit', label: t.editPerson}],
+  onAccessibilityAction: event =>
+    event.nativeEvent.actionName === 'edit' && open(),
+});
+
+const Avatar = ({person, name, onMenu, ...props}) => (
+  <Pressable
+    accessibilityRole="button"
+    accessibilityLabel={`${name}: ${t.editPerson}`}
+    onPress={onMenu}>
+    <Disc person={person} {...props} />
+  </Pressable>
+);
+
+const TopPerson = ({person, country, onPick, onMenu}) => {
+  const theme = useTheme();
+  const number = fieldNumber(person.phone, country);
+  const name = person.name || displayPhone(person.phone);
+  const detail = [
+    person.lastAt > 0 && formatWhen(person.lastAt),
+    t.times(person.count),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${name}, ${displayPhone(person.phone)}, ${detail}`}
+      onPress={() => onPick(person.phone)}
+      {...menuProps(name, onMenu)}
+      style={[styles.card, {backgroundColor: theme.bubble}]}>
+      <View style={styles.cardRow}>
+        <Avatar selected person={person} name={name} onMenu={onMenu} />
+        <View style={page.fill}>
+          <Txt kind="heading">{person.name || number}</Txt>
+          {person.name !== '' && (
+            <Txt kind="small" color={theme.onBubble}>
+              {number}
+            </Txt>
+          )}
+        </View>
+        <Icon name="star" size={22} color={theme.accent} filled />
+      </View>
+      <View style={styles.cardRow}>
+        <Txt kind="small" color={theme.onBubble} style={page.fill}>
+          {detail}
+        </Txt>
+        <Button small label={t.compose} onPress={() => onPick(person.phone)} />
+      </View>
+    </Pressable>
+  );
+};
+
+const People = ({onPick, onPickMessage, notify}) => {
   const theme = useTheme();
   const dispatch = useDispatch();
-  const people = useSelector(state => state.wago.people);
+  const {people, country} = useSelector(state => state.wago);
   const [history, setHistory] = useState(false);
   const [editingPhone, setEditing] = useState(null);
   const editing = people.find(x => x.phone === editingPhone);
+  const top = people.find(person => person.favorite);
   const sections = useMemo(() => {
     const groups = groupPeople(people);
+    // En üstteki favori kartta durur.
+    groups.favorites = groups.favorites.slice(1);
     return ['favorites', 'frequent', 'recent']
       .map(key => ({key, title: t[key], data: groups[key]}))
       .filter(section => section.data.length > 0);
@@ -93,21 +157,32 @@ const People = ({onPick, onPickMessage, notify, action}) => {
           color={theme.muted}
           onPress={() => setHistory(true)}
         />
-        {action}
       </Header>
       <SectionList
         sections={sections}
         keyExtractor={person => person.phone}
         stickySectionHeadersEnabled={false}
-        contentContainerStyle={page.content}
+        contentContainerStyle={styles.list}
+        ListHeaderComponent={
+          top ? (
+            <TopPerson
+              person={top}
+              country={country}
+              onPick={onPick}
+              onMenu={() => setEditing(top.phone)}
+            />
+          ) : null
+        }
         ListEmptyComponent={
-          <Empty
-            icon="peopleOutline"
-            title={t.noPeople}
-            text={t.noPeopleText}
-            action={t.writeFirst}
-            onAction={() => onPick('')}
-          />
+          top ? null : (
+            <Empty
+              icon="people"
+              title={t.noPeople}
+              text={t.noPeopleText}
+              action={t.writeFirst}
+              onAction={() => onPick('')}
+            />
+          )
         }
         ListFooterComponent={
           people.length > 3 ? (
@@ -119,6 +194,7 @@ const People = ({onPick, onPickMessage, notify, action}) => {
         renderSectionHeader={({section}) => (
           <Txt
             kind="label"
+            color={theme.muted}
             accessibilityRole="header"
             style={styles.sectionTitle}>
             {section.title}
@@ -134,30 +210,33 @@ const People = ({onPick, onPickMessage, notify, action}) => {
             .filter(Boolean)
             .join(' · ');
           return (
-            <View style={[page.row, {borderColor: theme.line}]}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`${item.name || number}, ${detail}`}
-                android_ripple={{color: theme.line}}
-                onPress={() => onPick(item.phone)}
-                style={styles.person}>
-                <Txt kind="strong" numberOfLines={1}>
-                  {item.name || number}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${item.name || number}, ${detail}`}
+              android_ripple={{color: theme.disc}}
+              onPress={() => onPick(item.phone)}
+              {...menuProps(item.name || number, () => setEditing(item.phone))}
+              style={styles.person}>
+              <Avatar
+                size={48}
+                person={item}
+                name={item.name || number}
+                onMenu={() => setEditing(item.phone)}
+              />
+              <View style={page.fill}>
+                <Txt kind="strong">
+                  {item.name || fieldNumber(item.phone, country)}
                 </Txt>
-                {detail !== '' && (
-                  <Txt kind="small" numberOfLines={1}>
-                    {detail}
+                {item.name !== '' && (
+                  <Txt kind="small" color={theme.muted}>
+                    {fieldNumber(item.phone, country)}
                   </Txt>
                 )}
-              </Pressable>
-              <IconButton
-                name="more"
-                style={page.end}
-                label={`${item.name || number}: ${t.editPerson}`}
-                color={theme.muted}
-                onPress={() => setEditing(item.phone)}
-              />
-            </View>
+              </View>
+              <Txt kind="small" color={theme.muted} style={styles.time}>
+                {when(item.lastAt)}
+              </Txt>
+            </Pressable>
           );
         }}
       />
@@ -180,13 +259,27 @@ const People = ({onPick, onPickMessage, notify, action}) => {
 };
 
 const styles = StyleSheet.create({
-  sectionTitle: {paddingTop: 20, paddingBottom: 4},
-  person: {
-    flex: 1,
-    minHeight: 64,
-    paddingVertical: 10,
-    justifyContent: 'center',
+  list: {...StyleSheet.flatten(page.content), paddingHorizontal: 0},
+  card: {
+    marginTop: 24,
+    marginHorizontal: 16,
+    borderRadius: 26,
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingBottom: 18,
+    gap: 18,
   },
+  cardRow: {flexDirection: 'row', alignItems: 'center', gap: 14},
+  sectionTitle: {paddingTop: 32, paddingBottom: 8, paddingHorizontal: 24},
+  person: {
+    minHeight: 76,
+    paddingHorizontal: 24,
+    paddingVertical: 8,
+    gap: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  time: {fontSize: 14},
   ad: {paddingTop: 32},
 });
 

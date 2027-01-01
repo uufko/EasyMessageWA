@@ -15,8 +15,8 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {installedApps} from '../native/chat';
 import {extractNumber, fieldNumber, formatTyping} from '../phone';
 import {actions, taskText} from '../store/slice';
-import {Appear, Header, Icon, IconButton, Snackbar, Txt} from '../ui/kit';
-import {useTheme} from '../ui/theme';
+import {Appear, IconButton, Snackbar, Txt} from '../ui/kit';
+import {BOLD, MEDIUM, useTheme} from '../ui/theme';
 import {t} from '../i18n';
 import Compose from './Compose';
 import People from './People';
@@ -24,11 +24,7 @@ import Templates from './Templates';
 import SettingsSheet from './SettingsSheet';
 import {page} from './page';
 
-const TABS = [
-  ['compose', 'message', 'messageOutline'],
-  ['people', 'people', 'peopleOutline'],
-  ['templates', 'templates', 'templatesOutline'],
-];
+const TABS = ['compose', 'people', 'templates'];
 
 export const numberFromLink = url => {
   const [, text] = url?.match(/^wago:\/\/number\?text=(.*)$/) ?? [];
@@ -119,6 +115,21 @@ const Main = () => {
     setTab('compose');
   };
 
+  // Kullanıcının kendi yazdığı metin yerine geçerse geri alınabilir.
+  const place = (changes, id) => {
+    const before = draft;
+    const own =
+      draft.message.trim() && !templates.some(x => x.text === draft.message);
+    setDraft({...changes, values: {}});
+    dispatch(actions.selectTemplate(id));
+    if (own) {
+      notify(t.replaced, t.undo, () => {
+        setDraft(before);
+        dispatch(actions.selectTemplate(templateId));
+      });
+    }
+  };
+
   const openSettings = (
     <IconButton
       name="settings"
@@ -135,7 +146,10 @@ const Main = () => {
         page.fill,
         {
           backgroundColor: theme.bg,
-          paddingTop: insets.top,
+          paddingTop: Math.max(
+            insets.top,
+            compact ? 24 : tab === 'compose' ? 40 : 48,
+          ),
           paddingLeft: insets.left,
           paddingRight: insets.right,
         },
@@ -144,28 +158,31 @@ const Main = () => {
         <Appear key={tab} style={page.fill}>
           {tab === 'compose' && (
             <>
-              <Header
-                title="WAGo!"
-                left={
-                  <View style={styles.logo}>
-                    <Icon name="send" size={20} color={theme.accent} />
-                  </View>
-                }>
-                {openSettings}
-              </Header>
+              {/* Yatay telefonda klavye açıkken yer girişe kalır. */}
+              {!(compact && keyboard) && (
+                <View style={[page.column, styles.top]}>
+                  <Txt
+                    accessibilityRole="header"
+                    style={[styles.brand, page.fill]}>
+                    WAGo!
+                  </Txt>
+                  {openSettings}
+                </View>
+              )}
               <Compose
                 draft={draft}
                 setDraft={setDraft}
                 installed={installed}
                 keyboard={keyboard}
                 notify={notify}
+                place={place}
+                onTemplates={() => setTab('templates')}
               />
             </>
           )}
           {tab === 'people' && (
             <People
               onPickMessage={entry => open(entry.phone, entry.text, null)}
-              action={openSettings}
               notify={notify}
               onPick={number => {
                 setDraft({number: number && fieldNumber(number, country)});
@@ -179,11 +196,9 @@ const Main = () => {
               onUseTask={task =>
                 open(task.phone, taskText(task, templates), task.templateId)
               }
-              action={openSettings}
               notify={notify}
               onUse={template => {
-                setDraft({message: template.text});
-                dispatch(actions.selectTemplate(template.id));
+                place({message: template.text}, template.id);
                 setTab('compose');
               }}
             />
@@ -196,16 +211,9 @@ const Main = () => {
       {!keyboard && (
         <View
           accessibilityRole="tablist"
-          style={[
-            styles.tabs,
-            {
-              borderColor: theme.line,
-              paddingBottom: insets.bottom,
-            },
-          ]}>
-          {TABS.map(([key, icon, outline]) => {
+          style={[styles.tabs, {paddingBottom: Math.max(insets.bottom, 20)}]}>
+          {TABS.map(key => {
             const selected = key === tab;
-            const color = selected ? theme.accent : theme.muted;
             return (
               <Pressable
                 key={key}
@@ -214,16 +222,11 @@ const Main = () => {
                 accessibilityLabel={t[key]}
                 onPress={() => setTab(key)}
                 style={[styles.tab, compact && styles.compactTab]}>
-                <Icon
-                  name={selected ? icon : outline}
-                  size={22}
-                  color={color}
-                />
                 <Txt
-                  color={color}
+                  color={selected ? theme.accent : theme.muted}
                   numberOfLines={1}
                   maxFontSizeMultiplier={1.3}
-                  style={styles.tabText}>
+                  style={[styles.tabText, selected && styles.selectedTab]}>
                   {t[key]}
                 </Txt>
               </Pressable>
@@ -239,20 +242,21 @@ const Main = () => {
 };
 
 const styles = StyleSheet.create({
-  logo: {paddingLeft: 20, paddingRight: 8},
+  top: {paddingLeft: 24, paddingRight: 12, ...page.row},
+  brand: {fontFamily: BOLD, fontSize: 20, lineHeight: 28, letterSpacing: -0.2},
   snackArea: {...StyleSheet.absoluteFillObject, alignItems: 'center'},
   tabs: {
-    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 12,
     flexDirection: 'row',
     justifyContent: 'center',
   },
-  tabText: {fontSize: 12, lineHeight: 16, fontWeight: '500'},
-  compactTab: {flexDirection: 'row', minHeight: 48, gap: 8},
+  tabText: {fontFamily: MEDIUM, fontSize: 15, lineHeight: 21},
+  selectedTab: {fontFamily: BOLD},
+  compactTab: {minHeight: 44},
   tab: {
     flex: 1,
     maxWidth: 200,
-    minHeight: 56,
-    gap: 2,
+    minHeight: 52,
     alignItems: 'center',
     justifyContent: 'center',
   },

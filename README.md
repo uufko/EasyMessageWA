@@ -42,4 +42,4 @@ cd android && ./gradlew bundleRelease
 
 Bu bilgiler yoksa paket imzasız üretilir. Mağaza metinleri ve beyanlar `store/`, yapılacaklar `docs/BACKLOG.md`, gizlilik politikası `docs/gizlilik.md` içinde.
 
-Simgeler: [Material Design Icons](https://pictogrammers.com/library/mdi/) (Apache 2.0). Yazı tipi: Android sistem yazı tipi.
+Simgeler: [Lucide](https://lucide.dev) (ISC) ve tasarımdaki çizimler. Yazı tipi: [Onest](https://fonts.google.com/specimen/Onest) (OFL). Lisanslar `docs/lisanslar` içinde, tasarım tarifi `docs/tasarim/TASARIM.md` dosyasında.

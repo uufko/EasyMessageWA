@@ -69,14 +69,14 @@ const CountrySheet = ({selected, onSelect, onClose}) => {
           <Pressable
             accessibilityRole="button"
             accessibilityState={{selected: iso === selected}}
-            android_ripple={{color: theme.line}}
+            android_ripple={{color: theme.disc}}
             onPress={() => onSelect(iso)}
             style={styles.row}>
             <Txt style={styles.flag}>{flag(iso)}</Txt>
             <Txt style={styles.name}>{countryName(iso, language)}</Txt>
             <Txt color={theme.muted}>+{callingCode(iso)}</Txt>
             {iso === selected && (
-              <Icon name="checkPlain" size={20} color={theme.accent} />
+              <Icon name="check" size={20} color={theme.accent} />
             )}
           </Pressable>
         )}
@@ -86,11 +86,11 @@ const CountrySheet = ({selected, onSelect, onClose}) => {
 };
 
 const styles = StyleSheet.create({
-  search: {paddingHorizontal: 20, paddingVertical: 8},
+  search: {paddingHorizontal: 24, paddingVertical: 8},
   row: {
     minHeight: 54,
-    paddingHorizontal: 20,
-    gap: 12,
+    paddingHorizontal: 24,
+    gap: 14,
     flexDirection: 'row',
     alignItems: 'center',
   },

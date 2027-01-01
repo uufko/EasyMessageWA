@@ -23,5 +23,18 @@ export const autoValues = (names, personName, now = new Date()) => {
   );
 };
 
+// Balonda gösterilecek parçalar: düz metin ya da {field, value}.
+export const splitFields = (text, values) => {
+  const parts = [];
+  let end = 0;
+  for (const match of text.matchAll(FIELD)) {
+    parts.push({text: text.slice(end, match.index)});
+    const field = keyOf(match[1]);
+    parts.push({field, value: values[field]?.trim() ?? ''});
+    end = match.index + match[0].length;
+  }
+  return [...parts, {text: text.slice(end)}].filter(x => x.field || x.text);
+};
+
 export const fillFields = (text, values) =>
   text.replace(FIELD, (all, name) => values[keyOf(name)]?.trim() || all);

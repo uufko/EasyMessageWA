@@ -54,7 +54,7 @@ const HistorySheet = ({onPick, onClose, notify}) => {
           importantForAccessibility="no-hide-descendants"
           value={keepHistory}
           onValueChange={keep}
-          thumbColor={keepHistory ? theme.onAccent : theme.raised}
+          thumbColor={keepHistory ? theme.onAccent : theme.bg}
           trackColor={{true: theme.accent, false: theme.muted}}
         />
       </Pressable>
@@ -68,9 +68,9 @@ const HistorySheet = ({onPick, onClose, notify}) => {
             accessibilityRole="button"
             accessibilityLabel={`${nameOf(item.phone)}, ${item.text}`}
             accessibilityHint={t.use}
-            android_ripple={{color: theme.line}}
+            android_ripple={{color: theme.disc}}
             onPress={() => onPick(item)}
-            style={[styles.entry, {borderColor: theme.line}]}>
+            style={styles.entry}>
             <View style={styles.head}>
               <Txt kind="strong" numberOfLines={1} style={page.fill}>
                 {nameOf(item.phone)}
@@ -91,7 +91,7 @@ const HistorySheet = ({onPick, onClose, notify}) => {
 
 const styles = StyleSheet.create({
   keep: {
-    paddingHorizontal: 20,
+    paddingHorizontal: 24,
     paddingVertical: 8,
     gap: 16,
     flexDirection: 'row',
@@ -100,7 +100,6 @@ const styles = StyleSheet.create({
   entry: {
     minHeight: 64,
     paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   head: {flexDirection: 'row', alignItems: 'center', gap: 12},
 });

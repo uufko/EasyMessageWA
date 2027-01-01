@@ -49,6 +49,7 @@ test('numara yazılır, şablon seçilir, WhatsApp açılır ve kişi kaydolur',
   await open();
   await type(t.phone, '05321234567');
   const template = t.defaults[2][1];
+  await press(t.otherTemplate);
   await press(template);
   await press(t.send);
   expect(DirectChat.open).toHaveBeenCalledWith(
@@ -57,7 +58,7 @@ test('numara yazılır, şablon seçilir, WhatsApp açılır ve kişi kaydolur',
   );
   expect(field(t.phone).props.value).toBe('');
   await press(t.people);
-  expect(has('+90 532 123 45 67')).toBe(true);
+  expect(has('532 123 45 67')).toBe(true);
 });
 
 test('eksik numarada açmaz, nedenini söyler', async () => {
@@ -133,7 +134,13 @@ test('kişiye isim verilir ve favori yapılır', async () => {
   await press(`Işıl: ${t.editPerson}`);
   await press(t.favorite);
   await press(t.close);
-  expect(has(t.favorites)).toBe(true);
+  // Tek favori bölüm başlığı yerine en üstteki kartta durur.
+  expect(
+    app.root.findAll(n =>
+      n.props.accessibilityLabel?.startsWith('Işıl, +90 532 123 45 67'),
+    ),
+  ).not.toHaveLength(0);
+  expect(has(t.recent)).toBe(false);
 });
 
 test('okuma hatasında yeniden denenebilir', async () => {
@@ -178,8 +185,13 @@ test('değişken alanlar dolmadan göndermez, dolunca metne yerleşir', async ()
   await press(t.send);
   expect(DirectChat.open).not.toHaveBeenCalled();
   expect(has(t.fillFields)).toBe(true);
+  // Eksik ilk alanın girişi kendiliğinden açılır, biri bitince sıradaki gelir.
   await type('isim', 'Işıl');
+  expect(field('tutar')).toBeUndefined();
+  await press(t.next);
   await type('tutar', '500 ₺');
+  await press(t.done);
+  expect(field('tutar')).toBeUndefined();
   await press(t.send);
   expect(DirectChat.open).toHaveBeenCalledWith(
     `https://wa.me/905321234567?text=${encodeURIComponent(
@@ -230,4 +242,41 @@ test('geçmiş kapalıyken mesaj saklanmaz, açılınca saklanır ve yeniden kul
   expect(entry()).toBeGreaterThan(0);
   await press('+90 532 123 45 67, Selam');
   expect(field(t.message).props.value).toBe('Selam');
+});
+
+test('şablon, kullanıcının yazdığı metnin yerine geçerse geri alınır', async () => {
+  await open();
+  await type(t.message, 'Kendi metnim');
+  await press(t.otherTemplate);
+  await press(t.defaults[2][1]);
+  expect(field(t.message).props.value).toBe(t.defaults[2][1]);
+  expect(has(t.replaced)).toBe(true);
+  const undo = app.root.findAll(
+    n =>
+      n.props.onPress &&
+      n.props.style?.minHeight === 48 &&
+      !n.props.accessibilityLabel,
+  );
+  await act(async () => undo[0].props.onPress());
+  expect(field(t.message).props.value).toBe('Kendi metnim');
+});
+
+test('en üstteki favori kartta durur ve düğmesiyle yazmaya geçer', async () => {
+  await open();
+  await type(t.phone, '5321234567');
+  await press(t.send);
+  await press(t.people);
+  await press(`+90 532 123 45 67: ${t.editPerson}`);
+  await type(t.name, 'Usta Kemal');
+  await press(t.favorite);
+  await press(t.save);
+  expect(has(t.times(1))).toBe(true);
+  const card = app.root.findAll(
+    n =>
+      n.props.onPress &&
+      n.props.accessibilityLabel?.startsWith('Usta Kemal, +90 532 123 45 67'),
+  );
+  await act(async () => card[0].props.onPress());
+  await wait();
+  expect(field(t.phone).props.value).toBe('532 123 45 67');
 });

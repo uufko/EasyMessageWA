@@ -1,11 +1,11 @@
-import React, {useMemo, useRef, useState} from 'react';
+import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {
   Keyboard,
   Pressable,
   ScrollView,
   StyleSheet,
+  Text,
   TextInput,
-  useWindowDimensions,
   View,
 } from 'react-native';
 import {useDispatch, useSelector} from 'react-redux';
@@ -17,20 +17,13 @@ import {
   displayPhone,
   extractNumber,
   fieldNumber,
-  flag,
   formatTyping,
 } from '../phone';
-import {autoValues, fieldNames, fillFields} from '../fields';
+import {autoValues, fieldNames, fillFields, splitFields} from '../fields';
 import {openChat, readClipboard, resolveApp} from '../native/chat';
-import {
-  actions,
-  newTemplate,
-  quickPeople,
-  quickTemplates,
-  taskText,
-} from '../store/slice';
-import {Button, Chip, Icon, IconButton, Txt} from '../ui/kit';
-import {useTheme} from '../ui/theme';
+import {actions, newTemplate, quickPeople, taskText} from '../store/slice';
+import {Button, Disc, Icon, IconButton, Link, Txt} from '../ui/kit';
+import {BOLD, MEDIUM, REGULAR, SEMIBOLD, useTheme} from '../ui/theme';
 import {Banner, BANNER_SPACE} from '../ads';
 import {language, t} from '../i18n';
 import CountrySheet from './CountrySheet';
@@ -38,41 +31,138 @@ import {page} from './page';
 
 const AD_GAP = 20;
 const AD_SPACE = BANNER_SPACE + 2 * AD_GAP;
-const MIN_FORM = 380;
-const FIELD_HEIGHT = 48;
+const BODY_GAP = 24;
 
-const FieldRow = ({name, value, missing, inputRef, onChange}) => {
-  const theme = useTheme();
-  const input = useRef(null);
+const Shortcut = ({label, person, icon, selected, onPress}) => {
   return (
     <Pressable
-      accessible={false}
-      onPress={() => input.current?.focus()}
-      style={[styles.field, {borderColor: theme.line}]}>
-      <Txt
-        color={missing ? theme.error : theme.muted}
-        numberOfLines={1}
-        importantForAccessibility="no"
-        style={styles.fieldName}>
-        {name}
+      accessibilityRole="button"
+      accessibilityState={{selected: !!selected}}
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={styles.shortcut}>
+      <Disc person={person} icon={icon} selected={selected} />
+      <Txt style={[styles.shortcutText, selected && styles.selectedText]}>
+        {person && !person.name ? person.short : label}
       </Txt>
-      <TextInput
-        ref={node => {
-          input.current = node;
-          inputRef(node);
-        }}
-        value={value}
-        onChangeText={onChange}
-        accessibilityLabel={name}
-        selectionColor={theme.accent}
-        maxLength={100}
-        style={[styles.fieldText, {color: theme.ink}]}
-      />
     </Pressable>
   );
 };
 
-const Compose = ({draft, setDraft, installed, notify, keyboard}) => {
+// Satırlar ve kelimeler ayrı parçalardır; böylece alanlar metnin içinde kendi
+// çizgisi ve dokunma alanıyla durur, satırlar yine kelimeden bölünür.
+const toLines = parts => {
+  const lines = [[]];
+  parts.forEach(part => {
+    if (part.field) {
+      lines.at(-1).push(part);
+      return;
+    }
+    part.text.split('\n').forEach((text, i) => {
+      if (i > 0) {
+        lines.push([]);
+      }
+      const words = text.match(/\s*\S+\s*|\s+/g) ?? [];
+      lines.at(-1).push(...words.map(word => ({text: word})));
+    });
+  });
+  return lines;
+};
+
+// Mesajın son hâli; her alana tek tek dokunulur.
+const Message = ({message, values, tried, onField, onEdit}) => {
+  const theme = useTheme();
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${t.message}: ${fillFields(message, values)}`}
+      accessibilityActions={[
+        {name: 'edit', label: t.editMessage},
+        ...fieldNames(message).map(name => ({name, label: name})),
+      ]}
+      onAccessibilityAction={({nativeEvent: {actionName}}) =>
+        actionName === 'edit' ? onEdit() : onField(actionName)
+      }>
+      {toLines(splitFields(message, values)).map((line, row) => (
+        <View key={row} style={styles.line}>
+          {line.map((part, i) => {
+            const color =
+              tried && !part.value && part.field ? theme.error : theme.accent;
+            return part.field ? (
+              <Pressable
+                key={i}
+                hitSlop={{top: 5, bottom: 5}}
+                onPress={() => onField(part.field)}
+                style={[styles.token, {borderColor: color}]}>
+                <Text style={[styles.message, styles.tokenText, {color}]}>
+                  {part.value || part.field}
+                </Text>
+              </Pressable>
+            ) : (
+              <Text key={i} style={[styles.message, {color: theme.ink}]}>
+                {part.text}
+              </Text>
+            );
+          })}
+        </View>
+      ))}
+    </View>
+  );
+};
+
+// Dokunulan alanın girişi; klavyenin hemen üstünde durur.
+const FieldBar = ({name, value, missing, last, onChange, onNext, onClose}) => {
+  const theme = useTheme();
+  const input = useRef(null);
+  return (
+    <View style={[page.column, styles.fieldBar]}>
+      <Txt
+        kind="label"
+        color={missing ? theme.error : theme.muted}
+        importantForAccessibility="no">
+        {name}
+      </Txt>
+      <View style={styles.fieldRow}>
+        <TextInput
+          // Alan değişince klavye kapanmadan yeni alana geçilir.
+          key={name}
+          ref={input}
+          autoFocus
+          disableFullscreenUI
+          value={value}
+          onChangeText={onChange}
+          onSubmitEditing={onNext}
+          submitBehavior="submit"
+          returnKeyType={last ? 'done' : 'next'}
+          accessibilityLabel={name}
+          selectionColor={theme.accent}
+          cursorColor={theme.accent}
+          maxLength={100}
+          style={[styles.fieldText, {color: theme.ink}]}
+        />
+        <Button small label={last ? t.done : t.next} onPress={onNext} />
+        <IconButton
+          name="close"
+          label={t.close}
+          color={theme.muted}
+          weight={2}
+          style={page.end}
+          onPress={onClose}
+        />
+      </View>
+    </View>
+  );
+};
+
+const Compose = ({
+  draft,
+  setDraft,
+  place,
+  installed,
+  notify,
+  keyboard,
+  onTemplates,
+}) => {
   const theme = useTheme();
   const dispatch = useDispatch();
   const {country, people, templates, tasks, app, templateId} = useSelector(
@@ -82,16 +172,23 @@ const Compose = ({draft, setDraft, installed, notify, keyboard}) => {
   // Hata, kullanıcı yazarken değil göndermeyi deneyince ya da alandan çıkınca çıkar.
   const [checked, setChecked] = useState(false);
   const [height, setHeight] = useState(0);
-  const {fontScale} = useWindowDimensions();
+  // Üst bölümün ve balonun ölçülen yükseklikleri
+  const [parts, setParts] = useState({top: 0, body: 0});
+  const [field, setField] = useState(null);
+  const [editing, setEditing] = useState(false);
   const phoneInput = useRef(null);
-  const fieldInputs = useRef({});
+  const scroll = useRef(null);
   const {number, message, values} = draft;
   const names = useMemo(() => fieldNames(message), [message]);
   // Reklam ya bütünüyle görünür ya da ekranın altında kalır; düğmelere değmez.
   const fits =
-    height >=
-    (MIN_FORM + names.length * FIELD_HEIGHT) * Math.max(1, fontScale) +
-      AD_SPACE;
+    height > 0 && height >= parts.top + parts.body + BODY_GAP + AD_SPACE;
+  const measure =
+    key =>
+    ({nativeEvent: {layout}}) => {
+      const size = Math.ceil(layout.height);
+      setParts(now => (now[key] === size ? now : {...now, [key]: size}));
+    };
 
   const result = useMemo(
     () => analyzeNumber(number, country),
@@ -103,7 +200,6 @@ const Compose = ({draft, setDraft, installed, notify, keyboard}) => {
   const [tried, setTried] = useState(false);
   const sendable = !!result.phone && missing.length === 0;
   const quick = useMemo(() => quickPeople(people), [people]);
-  const chips = useMemo(() => quickTemplates(templates), [templates]);
   const target = installed ? resolveApp(app, installed) : app;
   const sendLabel =
     {whatsapp: t.send, business: t.sendBusiness}[target] ?? t.sendBrowser;
@@ -123,28 +219,39 @@ const Compose = ({draft, setDraft, installed, notify, keyboard}) => {
     }
   };
 
-  // Kullanıcının kendi yazdığı metin yerine geçerse geri alınabilir.
-  const place = (changes, id) => {
-    const before = {number, message, values};
-    const own = message.trim() && !templates.some(x => x.text === message);
-    setTried(false);
-    setDraft({...changes, values: {}});
-    dispatch(actions.selectTemplate(id));
-    if (own) {
-      notify(t.replaced, t.undo, () => {
-        setDraft(before);
-        dispatch(actions.selectTemplate(templateId));
-      });
+  // Klavye açıkken balon görünür kalsın.
+  const writing = !!field || editing;
+  useEffect(() => {
+    if (keyboard && writing) {
+      const timer = setTimeout(
+        () => scroll.current?.scrollToEnd({animated: true}),
+        50,
+      );
+      return () => clearTimeout(timer);
     }
-  };
+  }, [keyboard, writing, field]);
+  // Geri tuşu klavyeyi kapatınca alan girişi de kapanır.
+  useEffect(() => {
+    if (!keyboard) {
+      setField(null);
+    }
+  }, [keyboard]);
 
-  const pickTemplate = template => {
-    if (template.id === templateId && template.text === message) {
-      setDraft({message: '', values: {}});
-      dispatch(actions.selectTemplate(null));
-      return;
+  const openField = name => {
+    setEditing(false);
+    setField(name);
+  };
+  const last = names.every(name => name === field || filled[name]?.trim());
+  // Sıradaki boş alana geçer, kalmadıysa girişi kapatır.
+  const nextField = () => {
+    const at = names.indexOf(field);
+    const next = [...names.slice(at + 1), ...names.slice(0, at)].find(
+      name => !filled[name]?.trim(),
+    );
+    setField(next ?? null);
+    if (!next) {
+      Keyboard.dismiss();
     }
-    place({message: template.text}, template.id);
   };
 
   const activeTask = tasks.find(
@@ -152,6 +259,7 @@ const Compose = ({draft, setDraft, installed, notify, keyboard}) => {
   );
   const pickTask = task => {
     setChecked(false);
+    setTried(false);
     place(
       {
         number: fieldNumber(task.phone, country),
@@ -177,7 +285,7 @@ const Compose = ({draft, setDraft, installed, notify, keyboard}) => {
       return;
     }
     if (missing.length) {
-      fieldInputs.current[missing[0]]?.focus();
+      openField(missing[0]);
       return;
     }
     const text = fillFields(message, filled);
@@ -211,183 +319,183 @@ const Compose = ({draft, setDraft, installed, notify, keyboard}) => {
       : '';
   const isError = !!shownProblem && result.status !== 'unusual';
 
+  const showInput = names.length === 0 || editing;
   return (
     <View style={page.fill}>
       <ScrollView
+        ref={scroll}
         onLayout={event =>
           setHeight(Math.round(event.nativeEvent.layout.height))
         }
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.scroll}>
         <View style={[styles.form, fits ? page.fill : {minHeight: height}]}>
-          <View
-            style={[
-              styles.phoneRow,
-              {borderColor: isError ? theme.error : theme.line},
-            ]}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`${t.country}: ${countryName(
-                country,
-                language,
-              )} +${callingCode(country)}`}
-              onPress={() => setChoosing(true)}
-              style={styles.country}>
-              <Txt style={styles.flag} maxFontSizeMultiplier={1.1}>
-                {flag(country)}
-              </Txt>
-              <Txt style={styles.code} maxFontSizeMultiplier={1.1}>
-                +{callingCode(country)}
-              </Txt>
-              <Icon name="down" size={16} color={theme.muted} />
-            </Pressable>
-            <TextInput
-              ref={phoneInput}
-              value={number}
-              onChangeText={text =>
-                setNumber(formatTyping(text, number, country))
-              }
-              onBlur={() => number && setChecked(true)}
-              keyboardType="phone-pad"
-              autoComplete="off"
-              importantForAutofill="no"
-              accessibilityLabel={t.phone}
-              placeholder={t.phone}
-              placeholderTextColor={theme.muted}
-              selectionColor={theme.accent}
-              maxFontSizeMultiplier={1.1}
-              numberOfLines={1}
-              style={[styles.phone, {color: theme.ink}]}
-            />
-            <IconButton
-              name={number ? 'close' : 'paste'}
-              label={number ? t.clear : t.paste}
-              color={theme.muted}
-              style={page.end}
-              onPress={number ? () => setNumber('') : paste}
-            />
-          </View>
-          <View accessibilityLiveRegion="polite">
-            {(shownProblem || foreign) !== '' && (
-              <Txt
-                kind="small"
-                color={isError ? theme.error : theme.muted}
-                style={styles.status}>
-                {shownProblem || foreign}
-              </Txt>
+          <View onLayout={measure('top')}>
+            <View style={styles.numberArea}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${t.country}: ${countryName(
+                  country,
+                  language,
+                )} +${callingCode(country)}`}
+                onPress={() => setChoosing(true)}
+                style={styles.country}>
+                <Txt color={theme.muted} style={styles.countryText}>
+                  {countryName(country, language)} +{callingCode(country)}
+                </Txt>
+                <Icon name="down" size={16} color={theme.muted} weight={2.2} />
+              </Pressable>
+              <View style={page.row}>
+                <TextInput
+                  ref={phoneInput}
+                  value={number}
+                  onChangeText={text =>
+                    setNumber(formatTyping(text, number, country))
+                  }
+                  onBlur={() => number && setChecked(true)}
+                  keyboardType="phone-pad"
+                  autoComplete="off"
+                  importantForAutofill="no"
+                  accessibilityLabel={t.phone}
+                  placeholder={t.phone}
+                  placeholderTextColor={theme.muted}
+                  selectionColor={theme.accent}
+                  cursorColor={theme.accent}
+                  maxFontSizeMultiplier={1.05}
+                  numberOfLines={1}
+                  style={[
+                    styles.phone,
+                    (!number || number.length > 13) && styles.longPhone,
+                    {color: isError ? theme.error : theme.ink},
+                  ]}
+                />
+                <IconButton
+                  name={number ? 'close' : 'paste'}
+                  label={number ? t.clear : t.paste}
+                  color={theme.muted}
+                  size={22}
+                  weight={2}
+                  style={page.end}
+                  onPress={number ? () => setNumber('') : paste}
+                />
+              </View>
+              <View accessibilityLiveRegion="polite">
+                {(shownProblem || foreign) !== '' && (
+                  <Txt kind="small" color={isError ? theme.error : theme.muted}>
+                    {shownProblem || foreign}
+                  </Txt>
+                )}
+              </View>
+            </View>
+
+            {quick.length + tasks.length > 0 && (
+              <ScrollView
+                horizontal
+                keyboardShouldPersistTaps="handled"
+                showsHorizontalScrollIndicator={false}
+                style={styles.strip}
+                contentContainerStyle={styles.shortcuts}>
+                {tasks.map(task => (
+                  <Shortcut
+                    key={task.id}
+                    icon="templates"
+                    label={task.name || displayPhone(task.phone)}
+                    selected={task === activeTask}
+                    onPress={() => pickTask(task)}
+                  />
+                ))}
+                {quick.map(person => (
+                  <Shortcut
+                    key={person.phone}
+                    person={{
+                      ...person,
+                      short: fieldNumber(person.phone, country),
+                    }}
+                    label={person.name || displayPhone(person.phone)}
+                    selected={person.phone === result.phone && !activeTask}
+                    onPress={() =>
+                      setNumber(fieldNumber(person.phone, country))
+                    }
+                  />
+                ))}
+              </ScrollView>
             )}
           </View>
 
-          {quick.length + tasks.length > 0 && (
-            <ScrollView
-              horizontal
-              keyboardShouldPersistTaps="handled"
-              showsHorizontalScrollIndicator={false}
-              style={styles.strip}
-              contentContainerStyle={styles.chips}>
-              {tasks.map(task => (
-                <Chip
-                  key={task.id}
-                  icon="templates"
-                  label={task.name || displayPhone(task.phone)}
-                  selected={task === activeTask}
-                  onPress={() => pickTask(task)}
-                  style={styles.personChip}
-                />
-              ))}
-              {quick.map(person => (
-                <Chip
-                  key={person.phone}
-                  label={person.name || displayPhone(person.phone)}
-                  selected={person.phone === result.phone && !activeTask}
-                  onPress={() => setNumber(fieldNumber(person.phone, country))}
-                  style={styles.personChip}
-                />
-              ))}
-            </ScrollView>
-          )}
-
-          <View
-            style={[
-              styles.messageRow,
-              names.length > 0 && styles.shortMessage,
-            ]}>
-            <TextInput
-              multiline
-              value={message}
-              onChangeText={text => setDraft({message: text})}
-              placeholder={t.messagePlaceholder}
-              placeholderTextColor={theme.muted}
-              selectionColor={theme.accent}
-              accessibilityLabel={t.message}
-              maxLength={2000}
-              textAlignVertical="top"
-              style={[styles.message, {color: theme.ink}]}
-            />
-            {message.trim() !== '' && (
-              <View>
-                <IconButton
-                  name="close"
-                  label={`${t.message}: ${t.clear}`}
-                  color={theme.muted}
-                  onPress={() => {
-                    setDraft({message: ''});
-                    dispatch(actions.selectTemplate(null));
-                  }}
-                />
-                {!isTemplate && (
-                  <IconButton
-                    name="save"
+          <View style={styles.body}>
+            <View onLayout={measure('body')}>
+              <Pressable
+                accessible={false}
+                onPress={() => {
+                  setField(null);
+                  setEditing(true);
+                }}
+                style={[styles.bubble, {backgroundColor: theme.bubble}]}>
+                {showInput ? (
+                  <TextInput
+                    autoFocus={editing}
+                    multiline
+                    scrollEnabled={false}
+                    value={message}
+                    onChangeText={text => setDraft({message: text})}
+                    onFocus={() => setEditing(true)}
+                    onBlur={() => setEditing(false)}
+                    placeholder={t.messagePlaceholder}
+                    placeholderTextColor={theme.muted}
+                    selectionColor={theme.accent}
+                    cursorColor={theme.accent}
+                    accessibilityLabel={t.message}
+                    maxLength={2000}
+                    style={[
+                      styles.message,
+                      styles.messageInput,
+                      {color: theme.ink},
+                    ]}
+                  />
+                ) : (
+                  <Message
+                    message={message}
+                    values={filled}
+                    tried={tried}
+                    onField={openField}
+                    onEdit={() => setEditing(true)}
+                  />
+                )}
+              </Pressable>
+              <View accessibilityLiveRegion="polite">
+                {tried && missing.length > 0 && (
+                  <Txt kind="small" color={theme.error} style={styles.problem}>
+                    {t.fillFields}
+                  </Txt>
+                )}
+              </View>
+              <View style={styles.links}>
+                {message.trim() !== '' && (editing || !isTemplate) && (
+                  <Link
+                    label={t.clear}
+                    accessibilityLabel={`${t.message}: ${t.clear}`}
+                    color={theme.muted}
+                    onPress={() => {
+                      setDraft({message: ''});
+                      dispatch(actions.selectTemplate(null));
+                    }}
+                  />
+                )}
+                {message.trim() !== '' && !isTemplate && (
+                  <Link
                     label={t.saveAsTemplate}
                     color={theme.muted}
                     onPress={saveAsTemplate}
                   />
                 )}
-              </View>
-            )}
-          </View>
-
-          {names.map(name => (
-            <FieldRow
-              key={name}
-              name={name}
-              value={filled[name]}
-              missing={tried && missing.includes(name)}
-              inputRef={node => {
-                fieldInputs.current[name] = node;
-              }}
-              onChange={text => setDraft({values: {...values, [name]: text}})}
-            />
-          ))}
-          <View accessibilityLiveRegion="polite">
-            {tried && missing.length > 0 && (
-              <Txt kind="small" color={theme.error} style={styles.status}>
-                {t.fillFields}
-              </Txt>
-            )}
-          </View>
-
-          {names.length > 0 && <View style={page.fill} />}
-          {chips.length > 0 && (
-            <ScrollView
-              horizontal
-              keyboardShouldPersistTaps="handled"
-              showsHorizontalScrollIndicator={false}
-              style={styles.strip}
-              contentContainerStyle={styles.chips}>
-              {chips.map(template => (
-                <Chip
-                  key={template.id}
-                  label={template.text}
-                  selected={
-                    template.id === templateId && template.text === message
-                  }
-                  onPress={() => pickTemplate(template)}
-                  style={styles.templateChip}
+                <Link
+                  label={t.otherTemplate}
+                  onPress={onTemplates}
+                  style={styles.otherTemplate}
                 />
-              ))}
-            </ScrollView>
-          )}
+              </View>
+            </View>
+          </View>
         </View>
         {!keyboard && (
           <View style={styles.ad}>
@@ -395,19 +503,29 @@ const Compose = ({draft, setDraft, installed, notify, keyboard}) => {
           </View>
         )}
       </ScrollView>
-      <View style={styles.sendBar}>
-        {installed && target === '' && (
-          <Txt kind="small" style={styles.note}>
-            {t.noWhatsApp}
-          </Txt>
-        )}
-        <Button
-          label={sendLabel}
-          icon={target ? 'send' : 'open'}
-          dimmed={!sendable}
-          onPress={send}
+      {field && names.includes(field) ? (
+        <FieldBar
+          name={field}
+          value={filled[field]}
+          missing={tried && missing.includes(field)}
+          last={last}
+          onChange={text => setDraft({values: {...values, [field]: text}})}
+          onNext={nextField}
+          onClose={() => {
+            setField(null);
+            Keyboard.dismiss();
+          }}
         />
-      </View>
+      ) : (
+        <View style={[page.column, styles.sendBar]}>
+          {installed && target === '' && (
+            <Txt kind="small" color={theme.muted} style={styles.note}>
+              {t.noWhatsApp}
+            </Txt>
+          )}
+          <Button label={sendLabel} dimmed={!sendable} onPress={send} />
+        </View>
+      )}
       {choosing && (
         <CountrySheet
           selected={country}
@@ -424,72 +542,84 @@ const Compose = ({draft, setDraft, installed, notify, keyboard}) => {
 
 const styles = StyleSheet.create({
   scroll: {flexGrow: 1},
-  form: {
-    width: '100%',
-    maxWidth: 640,
-    alignSelf: 'center',
-    paddingHorizontal: 20,
-  },
-  phoneRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderBottomWidth: 1,
-  },
+  form: {width: '100%', maxWidth: 640, alignSelf: 'center'},
+  numberArea: {paddingHorizontal: 24, paddingTop: 20},
   country: {
-    minHeight: 64,
-    paddingRight: 12,
+    minHeight: 44,
     gap: 6,
     flexDirection: 'row',
     alignItems: 'center',
+    alignSelf: 'flex-start',
   },
-  flag: {fontSize: 20, lineHeight: 28},
-  code: {fontSize: 20, lineHeight: 28},
+  countryText: {fontFamily: MEDIUM, fontSize: 16, lineHeight: 22},
   phone: {
     flex: 1,
     minWidth: 0,
-    minHeight: 64,
+    height: 54,
     padding: 0,
-    fontSize: 20,
-    fontWeight: '500',
+    fontFamily: SEMIBOLD,
+    fontSize: 40,
+    letterSpacing: -1.4,
+    includeFontPadding: false,
   },
-  status: {paddingTop: 8},
-  strip: {flexGrow: 0, marginHorizontal: -20, marginTop: 12},
-  chips: {gap: 8, paddingHorizontal: 20, paddingVertical: 4},
-  personChip: {maxWidth: 220},
-  templateChip: {maxWidth: 280},
-  messageRow: {
-    flex: 1,
-    minHeight: 140,
-    marginTop: 12,
-    marginRight: -12,
-    flexDirection: 'row',
+  longPhone: {fontSize: 29, letterSpacing: -1},
+  strip: {flexGrow: 0},
+  shortcuts: {gap: 18, paddingHorizontal: 24, paddingTop: 24},
+  shortcut: {width: 72, gap: 8, alignItems: 'center'},
+  shortcutText: {
+    fontFamily: MEDIUM,
+    fontSize: 13,
+    lineHeight: 18,
+    textAlign: 'center',
   },
-  shortMessage: {flex: 0, minHeight: 76, maxHeight: 180},
+  selectedText: {fontFamily: BOLD},
+  body: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+    paddingTop: BODY_GAP,
+  },
+  bubble: {
+    borderRadius: 26,
+    borderBottomRightRadius: 6,
+    paddingHorizontal: 24,
+    paddingTop: 22,
+    paddingBottom: 24,
+  },
   message: {
-    flex: 1,
-    paddingHorizontal: 0,
-    paddingVertical: 12,
-    fontSize: 17,
-    lineHeight: 25,
+    fontFamily: REGULAR,
+    fontSize: 23,
+    lineHeight: 35,
+    letterSpacing: -0.23,
   },
-  field: {
-    minHeight: FIELD_HEIGHT,
-    gap: 16,
+  messageInput: {padding: 0, minHeight: 35},
+  line: {
+    minHeight: 35,
     flexDirection: 'row',
-    alignItems: 'center',
-    borderTopWidth: StyleSheet.hairlineWidth,
+    flexWrap: 'wrap',
+    alignItems: 'flex-end',
   },
-  fieldName: {minWidth: 56, maxWidth: 140},
-  fieldText: {flex: 1, minHeight: FIELD_HEIGHT, padding: 0, fontSize: 16},
+  token: {flexShrink: 1, borderBottomWidth: 2},
+  tokenText: {fontFamily: SEMIBOLD, lineHeight: 33},
+  problem: {paddingTop: 10},
+  links: {
+    marginTop: 10,
+    columnGap: 24,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+  },
+  otherTemplate: {marginLeft: 'auto'},
   ad: {paddingVertical: AD_GAP},
-  sendBar: {
-    width: '100%',
-    maxWidth: 640,
-    alignSelf: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 8,
-    gap: 8,
+  fieldBar: {paddingHorizontal: 24, paddingTop: 8, paddingBottom: 12},
+  fieldRow: {flexDirection: 'row', alignItems: 'center', gap: 8},
+  fieldText: {
+    flex: 1,
+    minHeight: 52,
+    padding: 0,
+    fontFamily: SEMIBOLD,
+    fontSize: 23,
   },
+  sendBar: {paddingHorizontal: 24, paddingBottom: 14, gap: 8},
   note: {textAlign: 'center'},
 });
 

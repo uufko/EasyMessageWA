@@ -2,6 +2,10 @@ import {I18nManager} from 'react-native';
 
 const tr = {
   compose: 'Yaz',
+  otherTemplate: 'Başka şablon seç',
+  editMessage: 'Mesajı düzenle',
+  done: 'Tamam',
+  next: 'Sonraki',
   people: 'Kişiler',
   templates: 'Şablonlar',
   settings: 'Ayarlar',
@@ -120,6 +124,10 @@ const tr = {
 
 const en = {
   compose: 'Write',
+  otherTemplate: 'Choose another template',
+  editMessage: 'Edit message',
+  done: 'Done',
+  next: 'Next',
   people: 'People',
   templates: 'Templates',
   settings: 'Settings',

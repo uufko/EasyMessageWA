@@ -89,7 +89,7 @@ const TemplateSheet = ({template, isNew, onClose, onDelete, onDuplicate}) => {
   );
 };
 
-const Templates = ({number, onUse, onUseTask, notify, action}) => {
+const Templates = ({number, onUse, onUseTask, notify}) => {
   const theme = useTheme();
   const dispatch = useDispatch();
   const templates = useSelector(state => state.wago.templates);
@@ -127,7 +127,7 @@ const Templates = ({number, onUse, onUseTask, notify, action}) => {
         <IconButton
           name="plus"
           label={view === 'tasks' ? t.newTask : t.newTemplate}
-          color={theme.accent}
+          color={theme.muted}
           onPress={() =>
             view === 'tasks'
               ? // Ana ekranda yazılan numara ve seçili mesaj hazır gelir.
@@ -137,7 +137,6 @@ const Templates = ({number, onUse, onUseTask, notify, action}) => {
               : setEditing(newTemplate('', filter ?? 'general'))
           }
         />
-        {action}
       </Header>
       <View style={styles.view}>
         <Segmented
@@ -193,22 +192,25 @@ const Templates = ({number, onUse, onUseTask, notify, action}) => {
           }
           ListEmptyComponent={
             <Empty
-              icon="templatesOutline"
+              icon="templates"
               title={query ? t.noResult : t.noTemplate}
               text={query ? undefined : t.noTemplateText}
             />
           }
           renderItem={({item}) => (
-            <View style={[page.row, {borderColor: theme.line}]}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={item.text}
-                accessibilityHint={t.use}
-                android_ripple={{color: theme.line}}
-                onPress={() => onUse(item)}
-                style={styles.text}>
-                <Txt numberOfLines={2}>{item.text}</Txt>
-              </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={item.text}
+              accessibilityHint={t.use}
+              android_ripple={{color: theme.disc}}
+              onPress={() => onUse(item)}
+              onLongPress={() => setEditing(item)}
+              accessibilityActions={[{name: 'edit', label: t.editTemplate}]}
+              onAccessibilityAction={event =>
+                event.nativeEvent.actionName === 'edit' && setEditing(item)
+              }
+              style={styles.text}>
+              <Txt style={page.fill}>{item.text}</Txt>
               <IconButton
                 name="more"
                 style={page.end}
@@ -216,7 +218,7 @@ const Templates = ({number, onUse, onUseTask, notify, action}) => {
                 color={theme.muted}
                 onPress={() => setEditing(item)}
               />
-            </View>
+            </Pressable>
           )}
         />
       )}
@@ -242,14 +244,23 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 640,
     alignSelf: 'center',
-    paddingHorizontal: 20,
-    paddingBottom: 8,
+    paddingHorizontal: 24,
+    paddingTop: 12,
+    paddingBottom: 4,
   },
   header: {gap: 12, paddingTop: 4, paddingBottom: 8},
-  bleed: {marginHorizontal: -20},
-  chips: {gap: 8, paddingHorizontal: 20, paddingVertical: 4},
+  bleed: {marginHorizontal: -24},
+  chips: {gap: 8, paddingHorizontal: 24, paddingVertical: 4},
   input: {minHeight: 120, maxHeight: 220, lineHeight: 24},
-  text: {flex: 1, minHeight: 60, paddingVertical: 12, justifyContent: 'center'},
+  text: {
+    minHeight: 76,
+    marginHorizontal: -24,
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    gap: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
 });
 
 export default Templates;

@@ -3,7 +3,16 @@ import {FlatList, Pressable, StyleSheet, View} from 'react-native';
 import {useDispatch, useSelector} from 'react-redux';
 import {analyzeNumber, displayPhone, fieldNumber, formatTyping} from '../phone';
 import {actions, newTask, taskText} from '../store/slice';
-import {Button, Empty, Field, Icon, IconButton, Sheet, Txt} from '../ui/kit';
+import {
+  Button,
+  Disc,
+  Empty,
+  Field,
+  Icon,
+  IconButton,
+  Sheet,
+  Txt,
+} from '../ui/kit';
 import {useTheme} from '../ui/theme';
 import {t} from '../i18n';
 import {page} from './page';
@@ -93,18 +102,17 @@ export const TaskSheet = ({task, isNew, onClose, onDelete}) => {
               accessibilityRole="radio"
               accessibilityState={{checked: selected}}
               accessibilityLabel={item.text}
-              android_ripple={{color: theme.line}}
+              android_ripple={{color: theme.disc}}
               onPress={() => setTemplateId(item.id)}
-              style={[page.row, styles.option, {borderColor: theme.line}]}>
+              style={[page.row, styles.option]}>
               <Txt
-                numberOfLines={2}
                 color={selected ? theme.accent : theme.ink}
                 style={page.fill}>
                 {item.text}
               </Txt>
               <View style={styles.mark}>
                 {selected && (
-                  <Icon name="checkPlain" size={20} color={theme.accent} />
+                  <Icon name="check" size={20} color={theme.accent} />
                 )}
               </View>
             </Pressable>
@@ -138,7 +146,7 @@ const Tasks = ({editing, setEditing, onUse, notify}) => {
         contentContainerStyle={page.content}
         ListEmptyComponent={
           <Empty
-            icon="templatesOutline"
+            icon="templates"
             title={t.noTask}
             text={t.noTaskText}
             action={t.newTask}
@@ -148,21 +156,25 @@ const Tasks = ({editing, setEditing, onUse, notify}) => {
         renderItem={({item}) => {
           const title = item.name || displayPhone(item.phone);
           return (
-            <View style={[page.row, {borderColor: theme.line}]}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={title}
-                accessibilityHint={t.use}
-                android_ripple={{color: theme.line}}
-                onPress={() => onUse(item)}
-                style={styles.task}>
-                <Txt kind="strong" numberOfLines={1}>
-                  {title}
-                </Txt>
-                <Txt kind="small" numberOfLines={1}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={title}
+              accessibilityHint={t.use}
+              android_ripple={{color: theme.disc}}
+              onPress={() => onUse(item)}
+              onLongPress={() => setEditing(item)}
+              accessibilityActions={[{name: 'edit', label: t.editTask}]}
+              onAccessibilityAction={event =>
+                event.nativeEvent.actionName === 'edit' && setEditing(item)
+              }
+              style={styles.task}>
+              <Disc icon="templates" size={48} />
+              <View style={page.fill}>
+                <Txt kind="strong">{title}</Txt>
+                <Txt kind="small" color={theme.muted} numberOfLines={2}>
                   {taskText(item, templates)}
                 </Txt>
-              </Pressable>
+              </View>
               <IconButton
                 name="more"
                 label={`${title}: ${t.editTask}`}
@@ -170,7 +182,7 @@ const Tasks = ({editing, setEditing, onUse, notify}) => {
                 style={page.end}
                 onPress={() => setEditing(item)}
               />
-            </View>
+            </Pressable>
           );
         }}
       />
@@ -191,7 +203,15 @@ const styles = StyleSheet.create({
   kept: {paddingVertical: 12},
   option: {minHeight: 52, paddingVertical: 10, gap: 12},
   mark: {width: 20},
-  task: {flex: 1, minHeight: 64, paddingVertical: 10, justifyContent: 'center'},
+  task: {
+    minHeight: 76,
+    marginHorizontal: -24,
+    paddingHorizontal: 24,
+    paddingVertical: 8,
+    gap: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
 });
 
 export default Tasks;

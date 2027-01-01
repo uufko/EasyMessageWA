@@ -1,41 +1,41 @@
 import {createContext, useContext} from 'react';
 
+export const REGULAR = 'Onest-Regular';
+export const MEDIUM = 'Onest-Medium';
+export const SEMIBOLD = 'Onest-SemiBold';
+export const BOLD = 'Onest-Bold';
+
+// Renkler docs/tasarim/TASARIM.md tablosundan gelir.
 const light = {
   dark: false,
   bg: '#FFFFFF',
-  sheet: '#FFFFFF',
-  surface: '#F3F5F5',
-  tint: '#E1EEEE',
-  raised: '#FFFFFF',
-  ink: '#16191A',
-  muted: '#666D6E',
-  line: '#E4E7E7',
-  accent: '#0B5B60',
+  ink: '#10201D',
+  muted: '#5A6B67',
+  accent: '#0E6257',
   onAccent: '#FFFFFF',
+  bubble: '#DDF1EA',
+  onBubble: '#3D5650',
+  disc: '#EEF2F1',
+  onDisc: '#3D4F4B',
   error: '#B3261E',
-  snack: '#24292A',
-  onSnack: '#FFFFFF',
-  snackAction: '#9AD6D8',
-  scrim: 'rgba(0,0,0,0.4)',
+  onInk: '#7FD0BE',
+  scrim: 'rgba(16,32,29,0.45)',
 };
 
 const dark = {
   dark: true,
-  bg: '#111314',
-  sheet: '#1A1D1E',
-  surface: '#232728',
-  tint: '#1F3839',
-  raised: '#3B4142',
-  ink: '#ECEEEE',
-  muted: '#9CA4A5',
-  line: '#2A2E2F',
-  accent: '#83C9CB',
-  onAccent: '#06282A',
-  error: '#F2A59F',
-  snack: '#ECEEEE',
-  onSnack: '#16191A',
-  snackAction: '#0B5B60',
-  scrim: 'rgba(0,0,0,0.6)',
+  bg: '#0D1513',
+  ink: '#EAF2EF',
+  muted: '#93A5A0',
+  accent: '#7FD0BE',
+  onAccent: '#06251F',
+  bubble: '#17362F',
+  onBubble: '#C3D0CC',
+  disc: '#1C2725',
+  onDisc: '#C3D0CC',
+  error: '#FF9A92',
+  onInk: '#0E6257',
+  scrim: 'rgba(0,0,0,0.65)',
 };
 
 export const resolveTheme = (mode, system) =>
