@@ -20,3 +20,10 @@ Google Mobile Ads SDK nedeniyle beyan edilmesi gerekenler: yaklaşık konum (IP 
 ## AdMob
 
 AdMob > Gizlilik ve mesajlaşma bölümünde Avrupa onay mesajı yayımlanmalı. Mesaj yoksa uygulama yalnızca kişiselleştirilmemiş reklam ister.
+
+## Play Console durumu (1 Ocak 2027)
+
+- Güncellemelerde Android 16 (API 36) hedefi zorunlu: 2.0.0 hedefi 36.
+- 16 KB bellek sayfası desteği için son tarih 1 Şubat 2027: 2.0.0 destekliyor.
+- Aynı hesaptaki `wa.me - Direct Message` ve `wa.me - Direkt Mesaj` uygulamaları askıya alınmış. Play Console, üçüncü taraf fikri mülkiyeti örneğini veriyor; asıl gerekçe hesap sahibine gelen e-postada. Göndermeden önce oku ve mağaza metninde, simgede WhatsApp markasını çağrıştıran bir şey kalmadığını doğrula.
+- Hesap genelinde: satıcı statüsü Şubat 2027'ye kadar beyan edilmeli, yoksa uygulamalar kaldırılır.

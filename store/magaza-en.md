@@ -17,11 +17,15 @@ MESSAGE WITHOUT SAVING
 MESSAGE TEMPLATES
 • Ready templates for greetings, work, deliveries and meeting up
 • Add, edit, duplicate and categorize your own
-• The ones you used last come first
+• Fields like {name}, {date}, {amount}: one template, a different message each time
+
+TASKS
+• Pair a number with a message and prepare it in one tap
 
 PEOPLE AT HAND
 • Favorites, most messaged and recent numbers
 • Name a number without touching your contacts
+• Turn on message history if you want to reuse old messages
 
 YOUR WAY
 • Choose WhatsApp or WhatsApp Business
@@ -35,11 +39,11 @@ WAGo! is an independent app. It is not affiliated with or endorsed by WhatsApp L
 
 **Release notes (500):**
 
-Redesigned from the ground up!
+Redesigned to be simpler!
 • Country picker and smart number check
 • Favorite, frequent and recent people
 • Message templates with categories
 • WhatsApp Business support
 • Start from a number selected in another app
-• New light and dark appearance
+• Fields like {name} and {amount}, and message tasks
 Your history and saved messages are kept.

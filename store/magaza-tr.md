@@ -17,11 +17,15 @@ KAYDETMEDEN YAZ
 HAZIR MESAJLAR
 • Selam, iş, teslimat ve buluşma için hazır şablonlar
 • Kendi şablonunu ekle, düzenle, çoğalt, kategoriye ayır
-• Son kullandıkların en önde durur
+• {isim}, {tarih}, {tutar} gibi alanlar: şablon bir, mesaj her seferinde farklı
+
+GÖREVLER
+• Bir numarayla bir mesajı eşleştir, ana ekrandan tek dokunuşla hazırla
 
 KİŞİLER ELİNİN ALTINDA
 • Favorilerin, sık yazdıkların ve son yazdıkların
 • Numaraya isim ver, rehberine hiç dokunmadan
+• İstersen mesaj geçmişini aç, eski mesajını yeniden kullan
 
 SANA GÖRE
 • WhatsApp ya da WhatsApp Business seçimi
@@ -35,11 +39,11 @@ WAGo! bağımsız bir uygulamadır; WhatsApp LLC ya da Meta ile bağlantılı de
 
 **Sürüm notu (500):**
 
-Baştan tasarlandı!
+Baştan, daha sade tasarlandı!
 • Ülke seçimi ve akıllı numara kontrolü
 • Favori, sık ve son yazılan kişiler
 • Kategorili, çoğaltılabilir mesaj şablonları
 • WhatsApp Business desteği
 • Başka uygulamada seçtiğin numarayla doğrudan yazma
-• Yeni açık ve koyu görünüm
+• {isim}, {tutar} gibi alanlar ve mesaj görevleri
 Geçmişin ve hazır mesajların olduğu gibi duruyor.

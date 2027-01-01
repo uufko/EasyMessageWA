@@ -1,6 +1,6 @@
 # WAGo! - Direct Message
 
-Numarayı rehbere kaydetmeden WhatsApp sohbeti açan Android uygulaması (React Native). Ülkeye göre numara doğrulama, favori ve sık kişiler, kategorili mesaj şablonları, WhatsApp Business seçimi.
+Numarayı rehbere kaydetmeden WhatsApp sohbeti açan Android uygulaması (React Native). Ülkeye göre numara doğrulama, favori ve sık kişiler, kategorili ve değişken alanlı mesaj şablonları, mesaj görevleri, WhatsApp Business seçimi.
 
 ![WAGo! - Direct Message ekranları](store/gorseller/ozet.png)
 
@@ -18,6 +18,7 @@ npm test && npm run lint
 ## Yapı
 
 - `src/phone.js`: numara çözümleme ve `wa.me` bağlantısı
+- `src/fields.js`: `{isim}`, `{tarih}`, `{tutar}` gibi alanlar
 - `src/store/`: Redux durumu, kalıcı kayıt ve 1.x verisinin taşınması
 - `src/screens/`, `src/ui/`: ekranlar ve ortak bileşenler
 - `src/native/chat.js`, `DirectChatModule.kt`: uygulama seçimi ve pano
@@ -41,4 +42,4 @@ cd android && ./gradlew bundleRelease
 
 Bu bilgiler yoksa paket imzasız üretilir. Mağaza metinleri ve beyanlar `store/`, yapılacaklar `docs/BACKLOG.md`, gizlilik politikası `docs/gizlilik.md` içinde.
 
-Simgeler: [Material Design Icons](https://pictogrammers.com/library/mdi/) (Apache 2.0). Yazı tipi: Bricolage Grotesque (SIL OFL 1.1).
+Simgeler: [Material Design Icons](https://pictogrammers.com/library/mdi/) (Apache 2.0). Yazı tipi: Android sistem yazı tipi.

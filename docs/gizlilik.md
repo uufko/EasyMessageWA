@@ -4,7 +4,7 @@ Yürürlük: 1 Ocak 2027
 
 ## Telefonunda saklananlar
 
-Yazdığın numaralar, onlara verdiğin isimler, favorilerin, mesaj şablonların ve ayarların yalnızca telefonunda saklanır. Uygulama rehberine erişmez. Panoyu yalnızca Yapıştır düğmesine bastığında okur.
+Yazdığın numaralar, onlara verdiğin isimler, favorilerin, mesaj şablonların, görevlerin ve ayarların yalnızca telefonunda saklanır. Gönderdiğin mesajların metni, ancak “Mesajları geçmişte tut” seçeneğini açarsan telefonunda saklanır; istediğin an silebilirsin. Uygulama rehberine erişmez. Panoyu yalnızca Yapıştır düğmesine bastığında okur.
 
 Bu bilgiler bize gönderilmez. Uygulamayı kaldırdığında ya da uygulama verilerini temizlediğinde silinir.
 

@@ -13,5 +13,8 @@ Amaç: rehbere kaydetmeden, en az dokunuşla mesaj başlatmak.
 | 7 | WhatsApp / WhatsApp Business seçimi, ikisi de yoksa tarayıcı | Yüksek |
 | 8 | Açık, koyu ve sistem teması; Türkçe ve İngilizce | Orta |
 | 9 | Reklam onayı (UMP), yazarken reklam gizleme | Orta |
+| 10 | Şablonlarda `{isim}`, `{tarih}`, `{tutar}` gibi değişken alanlar | Yüksek |
+| 11 | Görevler: numara ile mesaj kalıbını eşleştirme, ana ekrandan tek dokunuş | Yüksek |
+| 12 | İsteğe bağlı mesaj geçmişi (varsayılan kapalı) | Orta |
 
 Bilerek yapılmayanlar: rehber izni, toplu mesaj, zamanlanmış gönderim (WhatsApp kurallarına ve uygulamanın amacına aykırı).
