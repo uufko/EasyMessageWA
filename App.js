@@ -1,54 +1,73 @@
 import React, {useEffect, useState} from 'react';
-import {StyleSheet, Text, ToastAndroid, View} from 'react-native';
+import {
+  StatusBar,
+  StyleSheet,
+  ToastAndroid,
+  useColorScheme,
+  View,
+} from 'react-native';
 import {Provider, useSelector} from 'react-redux';
 import {SafeAreaProvider} from 'react-native-safe-area-context';
-import {connectStorage, createStore} from './src/redux/store';
-import {t} from './src/strings';
-import MainPage from './src/screens/MainPage';
+import {connectStorage, createStore} from './src/store';
+import {resolveTheme, ThemeContext} from './src/ui/theme';
+import {Empty} from './src/ui/kit';
+import {t} from './src/i18n';
+import Main from './src/screens/Main';
 
-const onSaveError = () =>
-  ToastAndroid.show(t.saveFailed, ToastAndroid.LONG);
+const onSaveError = () => ToastAndroid.show(t.saveFailed, ToastAndroid.LONG);
 
-const Content = ({failed}) => {
-  const hydrated = useSelector(state => state.number.hydrated);
-  if (hydrated) {
-    return <MainPage />;
-  }
+const Content = ({failed, retry}) => {
+  const {hydrated, themeMode} = useSelector(state => state.wago);
+  const theme = resolveTheme(themeMode, useColorScheme());
   return (
-    <View style={styles.center}>
-      {failed && (
-        <Text style={styles.error}>
-          {t.loadFailed}
-        </Text>
+    <ThemeContext.Provider value={theme}>
+      <StatusBar barStyle={theme.dark ? 'light-content' : 'dark-content'} />
+      {hydrated ? (
+        <Main />
+      ) : (
+        <View style={[styles.center, {backgroundColor: theme.bg}]}>
+          {failed && (
+            <Empty
+              icon="alert"
+              title={t.loadFailed}
+              text={t.loadFailedText}
+              action={t.retry}
+              onAction={retry}
+            />
+          )}
+        </View>
       )}
-    </View>
+    </ThemeContext.Provider>
   );
 };
 
 const App = () => {
   const [store] = useState(createStore);
+  const [attempt, setAttempt] = useState(0);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     const connection = connectStorage(store, onSaveError);
-    connection.catch(() => setFailed(true));
+    connection.then(
+      () => setFailed(false),
+      () => setFailed(true),
+    );
     return () => {
       connection.then(disconnect => disconnect()).catch(() => {});
     };
-  }, [store]);
+  }, [store, attempt]);
 
   return (
     <Provider store={store}>
       <SafeAreaProvider>
-        <Content failed={failed} />
+        <Content failed={failed} retry={() => setAttempt(n => n + 1)} />
       </SafeAreaProvider>
     </Provider>
   );
 };
 
 const styles = StyleSheet.create({
-  center: {flex: 1, alignItems: 'center', justifyContent: 'center'},
-  error: {fontSize: 16, textAlign: 'center', margin: 24, color: '#b3261e'},
+  center: {flex: 1, justifyContent: 'center'},
 });
 
 export default App;

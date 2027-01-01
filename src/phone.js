@@ -1,38 +1,71 @@
-const digits = text => text.replace(/\D/g, '');
+import {
+  AsYouType,
+  parsePhoneNumberFromString,
+  validatePhoneNumberLength,
+} from 'libphonenumber-js/min';
+import {COUNTRIES} from './data/countries';
 
-// Alan kodu her zaman "+" ve en çok üç rakamdır.
-export const cleanCode = text => `+${digits(text).slice(0, 3)}`;
+// Aynı kodu paylaşan ülkelerde (ör. +1, +44) kodun ana ülkesi seçilir.
+const MAIN = {1: 'US', 7: 'RU', 39: 'IT', 44: 'GB', 47: 'NO', 61: 'AU'};
+Object.assign(MAIN, {212: 'MA', 262: 'RE', 358: 'FI', 590: 'GP', 599: 'CW'});
 
-// "0532 123 45 67" gibi yapıştırılan numaralar sadeleşir. "+" veya "00" ile
-// başlayan numara uluslararasıdır ve kendi ülke kodunu taşır.
-export const cleanPhone = text => {
-  const trimmed = text.trim();
-  const number = digits(trimmed);
-  if (trimmed.startsWith('+') || trimmed.startsWith('00')) {
-    return `+${number.replace(/^0+/, '').slice(0, 15)}`;
-  }
-  return number.slice(0, 15);
+const byIso = new Map(COUNTRIES.map(row => [row[0], row]));
+
+export const isCountry = iso => byIso.has(iso);
+export const callingCode = iso => byIso.get(iso)?.[1] ?? '';
+export const countryName = (iso, language) =>
+  byIso.get(iso)?.[language === 'tr' ? 2 : 3] ?? iso;
+export const countryFromCode = code =>
+  MAIN[code] ?? COUNTRIES.find(row => row[1] === code)?.[0] ?? null;
+
+export const flag = iso =>
+  iso.replace(/./g, letter =>
+    String.fromCodePoint(127397 + letter.charCodeAt(0)),
+  );
+
+const clean = text => text.trim().replace(/^00(?=[1-9])/, '+');
+
+// Panodan ya da başka uygulamadan gelen metnin içindeki ilk numarayı bulur.
+export const extractNumber = text =>
+  text.match(/(?:\+|00)?\(?\d[\d\s().\-/]{5,}\d/)?.[0].trim() ?? '';
+
+// Kullanıcı sona rakam eklerken biçimlendirir; ortadan düzeltirken imleci bozmaz.
+export const formatTyping = (text, previous, iso) => {
+  const next = text.replace(/[^\d+\s()-]/g, '').slice(0, 24);
+  const appended = next.length > previous.length && next.startsWith(previous);
+  return appended || !previous ? new AsYouType(iso).input(clean(next)) : next;
 };
 
-// Geçerliyse "+905321234567", değilse null. E.164: en çok 15 rakam.
-export const fullNumber = (code, phone) => {
-  let number;
-  if (phone.startsWith('+')) {
-    number = digits(phone);
-  } else {
-    const country = digits(code);
-    // İtalya numaralarında baştaki sıfır numaranın parçasıdır.
-    const local = country === '39' ? phone : phone.replace(/^0+/, '');
-    if (!country || local.length < 4) {
-      return null;
+// status: empty | short | long | invalid | unusual | ok
+export const analyzeNumber = (text, iso) => {
+  const value = clean(text);
+  if (!/\d/.test(value)) {
+    return {status: 'empty'};
+  }
+  const parsed = parsePhoneNumberFromString(value, iso);
+  if (!parsed?.isPossible()) {
+    const length = validatePhoneNumberLength(value, iso);
+    if (length === 'TOO_SHORT' || length === 'INVALID_LENGTH') {
+      return {status: 'short'};
     }
-    number = country + local;
+    return {status: length === 'TOO_LONG' ? 'long' : 'invalid'};
   }
-  return /^[1-9]\d{7,14}$/.test(number) ? `+${number}` : null;
+  return {
+    status: parsed.isValid() ? 'ok' : 'unusual',
+    phone: parsed.number,
+    country: parsed.country ?? null,
+    display: parsed.formatInternational(),
+  };
 };
 
-export const chatUrl = (number, message) => {
-  const url = `https://wa.me/${digits(number)}`;
-  const text = message?.trim();
+export const displayPhone = phone =>
+  parsePhoneNumberFromString(phone)?.formatInternational() ?? phone;
+
+export const phoneCountry = phone =>
+  parsePhoneNumberFromString(phone)?.country ?? null;
+
+export const chatUrl = (phone, message = '') => {
+  const url = `https://wa.me/${phone.replace(/\D/g, '')}`;
+  const text = message.trim();
   return text ? `${url}?text=${encodeURIComponent(text)}` : url;
 };

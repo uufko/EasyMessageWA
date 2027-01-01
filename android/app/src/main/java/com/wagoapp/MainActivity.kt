@@ -1,5 +1,8 @@
 package com.wagoapp
 
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
 import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnabled
@@ -7,16 +10,26 @@ import com.facebook.react.defaults.DefaultReactActivityDelegate
 
 class MainActivity : ReactActivity() {
 
-  /**
-   * Returns the name of the main component registered from JavaScript. This is used to schedule
-   * rendering of the component.
-   */
   override fun getMainComponentName(): String = "easyMessageWA"
 
-  /**
-   * Returns the instance of the [ReactActivityDelegate]. We use [DefaultReactActivityDelegate]
-   * which allows you to enable New Architecture with a single boolean flags [fabricEnabled]
-   */
   override fun createReactActivityDelegate(): ReactActivityDelegate =
       DefaultReactActivityDelegate(this, mainComponentName, fabricEnabled)
+
+  override fun onCreate(savedInstanceState: Bundle?) {
+    acceptSelectedText(intent)
+    super.onCreate(savedInstanceState)
+  }
+
+  override fun onNewIntent(intent: Intent) {
+    acceptSelectedText(intent)
+    super.onNewIntent(intent)
+  }
+
+  /** Başka uygulamada seçilen metni, JS tarafında Linking ile okunan bir adrese çevirir. */
+  private fun acceptSelectedText(intent: Intent?) {
+    if (intent?.action != Intent.ACTION_PROCESS_TEXT) return
+    val text = intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString()?.take(200) ?: return
+    intent.action = Intent.ACTION_VIEW
+    intent.data = Uri.Builder().scheme("wago").authority("number").appendQueryParameter("text", text).build()
+  }
 }

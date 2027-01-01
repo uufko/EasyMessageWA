@@ -1,30 +1,61 @@
-import {chatUrl, cleanCode, cleanPhone, fullNumber} from '../src/phone';
+import {
+  analyzeNumber,
+  chatUrl,
+  countryFromCode,
+  extractNumber,
+  flag,
+  formatTyping,
+} from '../src/phone';
+import {resolveApp} from '../src/native/chat';
 
 test.each([
-  ['+90', '5321234567', '+905321234567'],
-  ['+90', '0532 123 45 67', '+905321234567'],
-  ['+90', '+49 1512 3456789', '+4915123456789'],
-  ['+90', '0049 1512 3456789', '+4915123456789'],
-  ['+49', '15123456789', '+4915123456789'],
-  ['+39', '0612345678', '+390612345678'],
-  ['+90', '', null],
-  ['+90', '12', null],
-  ['+', '5321234567', null],
-  ['+90', '+90', null],
-  ['+90', '53212345678901', null],
-])('%s ve %s için sonuç %s', (code, phone, expected) => {
-  expect(fullNumber(code, cleanPhone(phone))).toBe(expected);
+  ['5321234567', 'TR', 'ok', '+905321234567'],
+  ['0532 123 45 67', 'TR', 'ok', '+905321234567'],
+  ['905321234567', 'TR', 'ok', '+905321234567'],
+  ['+49 1512 3456789', 'TR', 'ok', '+4915123456789'],
+  ['0049 1512 3456789', 'TR', 'ok', '+4915123456789'],
+  ['06 1234 5678', 'IT', 'ok', '+390612345678'],
+  ['', 'TR', 'empty', undefined],
+  ['+', 'TR', 'empty', undefined],
+  ['12', 'TR', 'short', undefined],
+  ['53212345678901', 'TR', 'long', undefined],
+])('%s (%s): %s', (text, iso, status, phone) => {
+  const result = analyzeNumber(text, iso);
+  expect(result.status).toBe(status);
+  expect(result.phone).toBe(phone);
 });
 
-test('ülke kodu', () => {
-  expect(cleanCode('90')).toBe('+90');
-  expect(cleanCode('+4a4')).toBe('+44');
-  expect(cleanCode('')).toBe('+');
+test('metnin içindeki numarayı bulur', () => {
+  expect(extractNumber('Ali: 0532 123 45 67, akşam ara')).toBe('0532 123 45 67');
+  expect(extractNumber('tel +49 (151) 234-56789.')).toBe('+49 (151) 234-56789');
+  expect(extractNumber('numara yok 123')).toBe('');
+});
+
+test('yazarken biçimlendirir, silerken dokunmaz', () => {
+  expect(formatTyping('05321', '0532', 'TR')).toBe('0532 1');
+  expect(formatTyping('0532 12', '0532 123', 'TR')).toBe('0532 12');
+  expect(formatTyping('0532 123 45 67', '', 'TR')).toBe('0532 123 45 67');
+  expect(formatTyping('53a2', '53', 'TR')).toBe('532');
 });
 
 test('bağlantı özel karakterleri kodlar', () => {
   expect(chatUrl('+905321234567', ' ')).toBe('https://wa.me/905321234567');
-  expect(chatUrl('+905321234567', 'Selam & ışık?\n2')).toBe(
-    'https://wa.me/905321234567?text=Selam%20%26%20%C4%B1%C5%9F%C4%B1k%3F%0A2',
-  );
+  const url = new URL(chatUrl('+905321234567', 'Ali & Veli #2\nışık?'));
+  expect(url.searchParams.get('text')).toBe('Ali & Veli #2\nışık?');
+});
+
+test('ülke kodu ve bayrak', () => {
+  expect(countryFromCode('90')).toBe('TR');
+  expect(countryFromCode('44')).toBe('GB');
+  expect(countryFromCode('1')).toBe('US');
+  expect(countryFromCode('999')).toBe(null);
+  expect(flag('TR')).toBe('🇹🇷');
+});
+
+test('kurulu uygulamaya göre hedef', () => {
+  const both = {whatsapp: true, business: true};
+  expect(resolveApp('business', both)).toBe('business');
+  expect(resolveApp('business', {whatsapp: true})).toBe('whatsapp');
+  expect(resolveApp('whatsapp', {business: true})).toBe('business');
+  expect(resolveApp('whatsapp', {})).toBe('');
 });

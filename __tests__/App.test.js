@@ -1,61 +1,159 @@
 import React from 'react';
-import {Linking, Text, TextInput} from 'react-native';
+import {BackHandler, NativeModules, TextInput} from 'react-native';
 import renderer, {act} from 'react-test-renderer';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import App from '../App';
-import {t} from '../src/strings';
+import {numberFromLink} from '../src/screens/Main';
+import {searchCountries} from '../src/screens/CountrySheet';
+import {COUNTRIES} from '../src/data/countries';
+import {t} from '../src/i18n';
 
-let tree;
-const find = label =>
-  tree.root.findAll(
-    n =>
-      n.props.accessibilityLabel === label &&
-      typeof n.props.onPress === 'function',
-  );
-const press = label => act(async () => find(label)[0].props.onPress());
-const type = (label, text) =>
-  act(async () =>
-    tree.root
-      .findAllByType(TextInput)
-      .find(n => n.props.accessibilityLabel === label)
-      .props.onChangeText(text),
-  );
-const shows = text =>
-  tree.root.findAllByType(Text).some(n => n.props.children === text);
-
-test('gönderme, hazır mesaj, geçmiş ve silme', async () => {
-  const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+const {DirectChat} = NativeModules;
+const wait = () => act(() => new Promise(r => setTimeout(r, 30)));
+let app;
+const open = async () => {
   await act(async () => {
-    tree = renderer.create(<App />);
+    app = renderer.create(<App />);
   });
-
-  await press(t.send);
-  expect(openURL).not.toHaveBeenCalled();
-  expect(shows(t.invalidNumber)).toBe(true);
-
-  await press(t.readyMessage(2));
-  await press(t.editMessage);
-  await type(t.editMessage, 'Selam & Ali');
-  await press(t.close);
-  await type(t.phone, '0532 123 45 67');
-  expect(shows(t.invalidNumber)).toBe(false);
-  await press(t.send);
-  expect(openURL).toHaveBeenLastCalledWith(
-    'https://wa.me/905321234567?text=Selam%20%26%20Ali',
+  await wait();
+};
+const press = async label => {
+  const nodes = app.root.findAll(
+    n => n.props.accessibilityLabel === label && n.props.onPress,
   );
+  if (!nodes.length) {
+    throw new Error(`Düğme yok: ${label}`);
+  }
+  await act(async () => nodes[0].props.onPress());
+  await wait();
+};
+const field = label =>
+  app.root.findAllByType(TextInput).find(n => n.props.accessibilityLabel === label);
+const type = (label, text) =>
+  act(async () => field(label).props.onChangeText(text));
+const texts = node =>
+  typeof node === 'string'
+    ? [node]
+    : (Array.isArray(node) ? node : node?.children ?? []).flatMap(texts);
+const has = text => texts(app.toJSON()).some(x => x.includes(text));
 
-  const phone = '+905321234567';
-  await press(t.clearMessage);
-  await press(t.openChat(phone));
-  expect(openURL).toHaveBeenLastCalledWith('https://wa.me/905321234567');
+beforeEach(async () => {
+  await AsyncStorage.clear();
+  jest.clearAllMocks();
+});
+afterEach(() => act(async () => app?.unmount()));
 
-  openURL.mockRejectedValueOnce(new Error('uygulama yok'));
-  await type(t.phone, '5321112233');
+test('numara yazılır, şablon seçilir, WhatsApp açılır ve kişi kaydolur', async () => {
+  await open();
+  await type(t.phone, '05321234567');
+  const template = t.defaults[2][1];
+  await press(template);
   await press(t.send);
-  expect(shows(t.cannotOpen)).toBe(true);
-  expect(find(t.openChat('+905321112233'))).toHaveLength(0);
+  expect(DirectChat.open).toHaveBeenCalledWith(
+    `https://wa.me/905321234567?text=${encodeURIComponent(template)}`,
+    'whatsapp',
+  );
+  expect(field(t.phone).props.value).toBe('');
+  await press(t.people);
+  expect(has('+90 532 123 45 67')).toBe(true);
+});
 
-  await press(t.toggleRemove(phone));
-  await press(t.removeNumber(phone));
-  expect(find(t.openChat(phone))).toHaveLength(0);
-  await act(async () => tree.unmount());
+test('eksik numarada açmaz, nedenini söyler', async () => {
+  await open();
+  await type(t.phone, '0532');
+  await press(t.send);
+  expect(DirectChat.open).not.toHaveBeenCalled();
+  expect(has(t.status.short)).toBe(true);
+});
+
+test('açılamazsa numara yerinde kalır ve kişi kaydedilmez', async () => {
+  DirectChat.open.mockRejectedValueOnce(new Error('yok'));
+  await open();
+  await type(t.phone, '5321234567');
+  await press(t.send);
+  expect(has(t.cannotOpen)).toBe(true);
+  expect(field(t.phone).props.value).toBe('532 123 45 67');
+  await press(t.people);
+  expect(has(t.noPeople)).toBe(true);
+});
+
+test('panodaki metinden numarayı alır', async () => {
+  DirectChat.readClipboard.mockResolvedValueOnce('Ayşe +49 1512 3456789');
+  await open();
+  await press(t.paste);
+  expect(field(t.phone).props.value).toBe('+49 1512 3456789');
+});
+
+test('WhatsApp yoksa tarayıcıda açılacağını söyler', async () => {
+  DirectChat.installedApps.mockResolvedValue({whatsapp: false, business: false});
+  await open();
+  expect(has(t.noWhatsApp)).toBe(true);
+  await type(t.phone, '5321234567');
+  await press(t.sendBrowser);
+  expect(DirectChat.open).toHaveBeenCalledWith('https://wa.me/905321234567', '');
+  DirectChat.installedApps.mockResolvedValue({whatsapp: true, business: false});
+});
+
+test('yeni şablon eklenir, silinir ve geri alınır', async () => {
+  await open();
+  await press(t.templates);
+  await press(t.newTemplate);
+  await type(t.templateText, 'Özel mesaj & çay');
+  await press(t.save);
+  expect(has('Özel mesaj & çay')).toBe(true);
+  await press(`${t.editTemplate}: Özel mesaj & çay`);
+  await press(t.delete);
+  expect(has('Özel mesaj & çay')).toBe(false);
+  const undo = app.root.findAll(
+    n => n.props.onPress && n.props.style?.minHeight === 48 && !n.props.accessibilityLabel,
+  );
+  await act(async () => undo[0].props.onPress());
+  expect(has('Özel mesaj & çay')).toBe(true);
+});
+
+test('kişiye isim verilir ve favori yapılır', async () => {
+  await open();
+  await type(t.phone, '5321234567');
+  await press(t.send);
+  await press(t.people);
+  await press(`+90 532 123 45 67: ${t.editPerson}`);
+  await type(t.name, 'Işıl');
+  await press(t.save);
+  await press(`Işıl: ${t.favorite}`);
+  expect(has(t.favorites)).toBe(true);
+});
+
+test('okuma hatasında yeniden denenebilir', async () => {
+  AsyncStorage.multiGet.mockRejectedValueOnce(new Error('disk'));
+  await open();
+  expect(has(t.loadFailed)).toBe(true);
+  await press(t.retry);
+  expect(field(t.phone)).toBeTruthy();
+});
+
+test('geri tuşu sekmelerden yazma ekranına döner', async () => {
+  const add = jest.spyOn(BackHandler, 'addEventListener');
+  await open();
+  await press(t.people);
+  const handler = add.mock.calls.at(-1)[1];
+  await act(async () => expect(handler()).toBe(true));
+  await wait();
+  expect(field(t.phone)).toBeTruthy();
+});
+
+test('başka uygulamadan gelen bağlantı', () => {
+  expect(numberFromLink('wago://number?text=Tel%3A%200532%20123%2045%2067')).toBe(
+    '0532 123 45 67',
+  );
+  expect(numberFromLink('wago://number?text=%')).toBe('');
+  expect(numberFromLink(null)).toBe('');
+});
+
+test('ülke araması aksansız, kodla ve iki dilde çalışır', () => {
+  const find = q => searchCountries(q, COUNTRIES).map(row => row[0]);
+  expect(find('turkiye')).toContain('TR');
+  expect(find('+49')).toEqual(['DE']);
+  expect(find('almanya')).toEqual(['DE']);
+  expect(find('Germany')).toEqual(['DE']);
+  expect(find('İspanya')).toEqual(['ES']);
 });
