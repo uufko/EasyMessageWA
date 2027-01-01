@@ -11,14 +11,14 @@ export const Style = StyleSheet.create({
     textInputStyle:{
         height:UserDevice.deviceHeight*.1,
         width:UserDevice.deviceWidht*.45,
-        fontSize:UserDevice.deviceHeight*.03,
+        fontSize:UserDevice.deviceHeight*.025,
         fontFamily:"bont",
         padding:10, color:Colors.textColor
     },
     lightTextInputStyle:{
         height:UserDevice.deviceHeight*.1,
         width:UserDevice.deviceWidht*.45,
-        fontSize:UserDevice.deviceHeight*.03,
+        fontSize:UserDevice.deviceHeight*.025,
         fontFamily:"bont",
         padding:10, color:Colors.lightTextColor
     },

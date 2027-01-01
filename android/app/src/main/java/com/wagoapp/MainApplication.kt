@@ -1,4 +1,4 @@
-package com.easymessagewa
+package com.wagoapp
 
 import android.app.Application
 import com.facebook.react.PackageList

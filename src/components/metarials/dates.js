@@ -1,26 +1,26 @@
 export const Dates = {
     Days: [
-        { id: 0, tr: "Pazar", en: "Sun" },
-        { id: 1, tr: "Pazartesi", en: "Mon" },
-        { id: 2, tr: "Salı", en: "Tue" },
-        { id: 3, tr: "Çarşamba", en: "Wed" },
-        { id: 4, tr: "Perşembe", en: "Thu" },
-        { id: 5, tr: "Cuma", en: "Fri" },
-        { id: 6, tr: "Cumartesi", en: "Sat" }
+        { id: 0, tr: "Sunday", en: "Sun" },
+        { id: 1, tr: "Monday", en: "Mon" },
+        { id: 2, tr: "Tuesday", en: "Tue" },
+        { id: 3, tr: "Wednesday", en: "Wed" },
+        { id: 4, tr: "Thursday", en: "Thu" },
+        { id: 5, tr: "Friday", en: "Fri" },
+        { id: 6, tr: "Saturday", en: "Sat" }
     ],
     Months: [
-        { id: 0, tr: "Ocak", en: "Jan" },
-        { id: 1, tr: "Şubat", en: "Feb" },
-        { id: 2, tr: "Mart", en: "Mar" },
-        { id: 3, tr: "Nisan", en: "Apr" },
-        { id: 4, tr: "Mayıs", en: "May" },
-        { id: 5, tr: "Haziran", en: "Jun" },
-        { id: 6, tr: "Temmuz", en: "Jul" },
-        { id: 7, tr: "Ağustos", en: "Aug" },
-        { id: 8, tr: "Eylül", en: "Sep" },
-        { id: 9, tr: "Ekim", en: "Oct" },
-        { id: 10, tr: "Kasım", en: "Nov" },
-        { id: 11, tr: "Aralık", en: "Dec" }
+        { id: 0, tr: "January", en: "Jan" },
+        { id: 1, tr: "February", en: "Feb" },
+        { id: 2, tr: "March", en: "Mar" },
+        { id: 3, tr: "April", en: "Apr" },
+        { id: 4, tr: "May", en: "May" },
+        { id: 5, tr: "June", en: "Jun" },
+        { id: 6, tr: "July", en: "Jul" },
+        { id: 7, tr: "August", en: "Aug" },
+        { id: 8, tr: "September", en: "Sep" },
+        { id: 9, tr: "October", en: "Oct" },
+        { id: 10, tr: "November", en: "Nov" },
+        { id: 11, tr: "December", en: "Dec" }
     ],
     CurrentDate: {
         currentDay : new Date().getDate(),

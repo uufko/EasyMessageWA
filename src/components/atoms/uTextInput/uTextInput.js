@@ -19,8 +19,8 @@ const UTextInput =()=>{
             <ULineVertical/>
             <TextInput style={theme == true ? Style.textInputStyle: Style.lightTextInputStyle}  
             keyboardType="numeric"
-            placeholder="Tel no"
-            placeholderTextColor={theme == true ? Colors.textColor: Colors.lightTextColor}
+            placeholder="Phone Number"
+            placeholderTextColor={theme == true ? `${Colors.textColor}99`: `${Colors.lightTextColor}99`}
             onChangeText={(e)=>{dispatch(setPhoneNumber(e))}} 
             maxLength={10}
             value={phoneNumber}

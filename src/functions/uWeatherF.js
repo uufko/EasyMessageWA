@@ -45,6 +45,7 @@ const UWeatherF =  () => {
 
   const uDegreeF =()=>{
     return (degree)
+    
   }
   
 

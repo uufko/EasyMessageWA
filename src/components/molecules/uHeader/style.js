@@ -8,7 +8,7 @@ export const Style = StyleSheet.create({
         justifyContent:"space-around",
         alignItems:"center",
         width:UserDevice.deviceWidht*.95,
-        height:UserDevice.deviceHeight*.08, 
+        height:UserDevice.deviceHeight*.1, 
         flexDirection:"row",
     },
 })

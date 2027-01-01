@@ -1,10 +1,10 @@
 export const Colors = {
-    backColor:"#020202",
+    backColor:"#000000",
     listColor:"#101112",
     textColor:"#fdfdfd",
     imageColor:"#25d366",
-    lightBackColor:"#f6f5fa",
-    lightListColor:"#ffffff",
+    lightBackColor:"#FFFFFF",
+    lightListColor:"#F0F0F0",
     lightTextColor:"#2e2f39",
     lightImageColor:"#33a1ff"
 }

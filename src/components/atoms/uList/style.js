@@ -22,20 +22,20 @@ export const Style = StyleSheet.create({
         borderRadius: 20
     },
     textStyle: {
-        fontSize: UserDevice.deviceWidht * .05,
+        fontSize: UserDevice.deviceHeight * .025,
         fontFamily: "bont",
         color: Colors.textColor,
         textAlign: "left",
         textAlignVertical: "center",
     },lightTextStyle: {
-        fontSize: UserDevice.deviceWidht * .05,
+        fontSize: UserDevice.deviceHeight * .025,
         fontFamily: "bont",
         color: Colors.lightTextColor,
         textAlign: "left",
         textAlignVertical: "center",
     },
     dateTextStyle: {
-        fontSize: UserDevice.deviceWidht * .03,
+        fontSize: UserDevice.deviceHeight * .015,
         fontFamily: "bont",
         color: Colors.textColor,
         textAlign: "left",
@@ -43,7 +43,7 @@ export const Style = StyleSheet.create({
         opacity: .7
     },
     lightDateTextStyle: {
-        fontSize: UserDevice.deviceWidht * .03,
+        fontSize: UserDevice.deviceHeight * .015,
         fontFamily: "bont",
         color: Colors.lightTextColor,
         textAlign: "left",

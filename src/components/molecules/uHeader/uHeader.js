@@ -8,6 +8,7 @@ import { setTheme } from "../../../redux/numberSlice"
 import AsyncStorage from "@react-native-async-storage/async-storage"
 import { useEffect } from "react"
 import UWeather from "../uWeather/uWeather"
+import { UserDevice } from "../../metarials/userDevice"
 
 export const UHeader = ()=>{
     const {theme} = useSelector((state)=>state.counter)
@@ -28,12 +29,13 @@ export const UHeader = ()=>{
 
     return(
         <View style={Style.viewStyle}>
-            <UText/>
+            <UText text={"WAGo! Direct Message"} />
             <UImage source={theme == true ? Images.darkIcon: Images.lightIcon} 
             onPress={()=>{
                 dispatch(setTheme(theme))
                 sendTheme()
             }}/>
+        
         </View>
     )
 }
