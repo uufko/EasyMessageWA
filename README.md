@@ -1,1 +1,44 @@
-![WhatsApp Image 2024-04-14 at 22 01 24](https://github.com/uufko/EasyMessageWhatsapp/assets/98399730/11907da0-6250-4069-bac3-e89448da5d2b)
+# WAGo! - Direct Message
+
+Numarayı rehbere kaydetmeden WhatsApp sohbeti açan Android uygulaması (React Native). Ülkeye göre numara doğrulama, favori ve sık kişiler, kategorili mesaj şablonları, WhatsApp Business seçimi.
+
+![WAGo! - Direct Message ekranları](store/gorseller/ozet.png)
+
+## Geliştirme
+
+Node 22.11+, JDK 17 ve Android SDK 37 gerekir.
+
+```sh
+npm ci
+npm start            # Metro
+npm run android      # hata ayıklama sürümü
+npm test && npm run lint
+```
+
+## Yapı
+
+- `src/phone.js`: numara çözümleme ve `wa.me` bağlantısı
+- `src/store/`: Redux durumu, kalıcı kayıt ve 1.x verisinin taşınması
+- `src/screens/`, `src/ui/`: ekranlar ve ortak bileşenler
+- `src/native/chat.js`, `DirectChatModule.kt`: uygulama seçimi ve pano
+- `src/i18n.js`: Türkçe ve İngilizce metinler
+
+## Yayın paketi
+
+İmza bilgileri depoda tutulmaz. `%USERPROFILE%\.gradle\gradle.properties` içine yaz:
+
+```properties
+MYAPP_UPLOAD_STORE_FILE=C:/yol/upload.keystore
+MYAPP_UPLOAD_STORE_PASSWORD=...
+MYAPP_UPLOAD_KEY_ALIAS=...
+MYAPP_UPLOAD_KEY_PASSWORD=...
+```
+
+```sh
+cd android && ./gradlew bundleRelease
+# android/app/build/outputs/bundle/release/app-release.aab
+```
+
+Bu bilgiler yoksa paket imzasız üretilir. Mağaza metinleri ve beyanlar `store/`, yapılacaklar `docs/BACKLOG.md`, gizlilik politikası `docs/gizlilik.md` içinde.
+
+Simgeler: [Material Design Icons](https://pictogrammers.com/library/mdi/) (Apache 2.0). Yazı tipi: Bricolage Grotesque (SIL OFL 1.1).
