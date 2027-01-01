@@ -61,6 +61,15 @@ export const analyzeNumber = (text, iso) => {
 export const displayPhone = phone =>
   parsePhoneNumberFromString(phone)?.formatInternational() ?? phone;
 
+// Kayıtlı numarayı alana yazar. Seçili ülkenin kodu yanda zaten göründüğü için
+// tekrarlanmaz; kısaltınca aynı numara çıkmıyorsa tam biçim kalır.
+export const fieldNumber = (phone, iso) => {
+  const full = displayPhone(phone);
+  const prefix = `+${callingCode(iso)} `;
+  const local = full.startsWith(prefix) ? full.slice(prefix.length) : full;
+  return analyzeNumber(local, iso).phone === phone ? local : full;
+};
+
 export const phoneCountry = phone =>
   parsePhoneNumberFromString(phone)?.country ?? null;
 

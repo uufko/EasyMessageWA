@@ -5,6 +5,7 @@ import {
   extractNumber,
   flag,
   formatTyping,
+  fieldNumber,
 } from '../src/phone';
 import {resolveApp} from '../src/native/chat';
 
@@ -58,4 +59,17 @@ test('kurulu uygulamaya göre hedef', () => {
   expect(resolveApp('business', {whatsapp: true})).toBe('whatsapp');
   expect(resolveApp('whatsapp', {business: true})).toBe('business');
   expect(resolveApp('whatsapp', {})).toBe('');
+});
+
+test('kayıtlı numara alana ülke kodu tekrarlanmadan yazılır', () => {
+  expect(fieldNumber('+905321234567', 'TR')).toBe('532 123 45 67');
+  expect(fieldNumber('+905321234567', 'DE')).toBe('+90 532 123 45 67');
+  for (const [phone, iso] of [
+    ['+390612345678', 'IT'],
+    ['+12133734253', 'CA'],
+    ['+78005553535', 'RU'],
+    ['+4915123456789', 'DE'],
+  ]) {
+    expect(analyzeNumber(fieldNumber(phone, iso), iso).phone).toBe(phone);
+  }
 });

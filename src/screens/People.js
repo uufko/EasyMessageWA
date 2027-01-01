@@ -101,7 +101,7 @@ const People = ({onPick, notify}) => {
                 accessibilityRole="button"
                 accessibilityLabel={`${item.name || number}, ${detail}`}
                 android_ripple={{color: theme.line}}
-                onPress={() => onPick(number)}
+                onPress={() => onPick(item.phone)}
                 style={styles.person}>
                 <View style={[styles.avatar, {backgroundColor: theme.tint}]}>
                   <Txt kind="heading" color={theme.onTint}>

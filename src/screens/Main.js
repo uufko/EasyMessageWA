@@ -13,7 +13,7 @@ import {
 import {useDispatch, useSelector} from 'react-redux';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {installedApps} from '../native/chat';
-import {extractNumber, formatTyping} from '../phone';
+import {extractNumber, fieldNumber, formatTyping} from '../phone';
 import {actions} from '../store/slice';
 import {Appear, Icon, IconButton, Snackbar, Txt} from '../ui/kit';
 import {useTheme} from '../ui/theme';
@@ -149,7 +149,7 @@ const Main = () => {
             <People
               notify={notify}
               onPick={number => {
-                setDraft({number});
+                setDraft({number: number && fieldNumber(number, country)});
                 setTab('compose');
               }}
             />

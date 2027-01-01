@@ -16,7 +16,8 @@ class MainActivity : ReactActivity() {
       DefaultReactActivityDelegate(this, mainComponentName, fabricEnabled)
 
   override fun onCreate(savedInstanceState: Bundle?) {
-    acceptSelectedText(intent)
+    // Ekran yeniden oluşturulurken eski metin ikinci kez işlenmesin.
+    if (savedInstanceState == null) acceptSelectedText(intent)
     super.onCreate(savedInstanceState)
   }
 

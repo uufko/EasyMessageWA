@@ -15,6 +15,7 @@ import {
   countryName,
   displayPhone,
   extractNumber,
+  fieldNumber,
   flag,
   formatTyping,
   phoneCountry,
@@ -238,7 +239,7 @@ const Compose = ({draft, setDraft, installed, notify, keyboard}) => {
                     )}`
                   }
                   selected={person.phone === result.phone}
-                  onPress={() => setNumber(displayPhone(person.phone))}
+                  onPress={() => setNumber(fieldNumber(person.phone, country))}
                   style={styles.personChip}
                 />
               ))}
