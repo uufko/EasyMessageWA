@@ -1,15 +1,26 @@
 import React, {useMemo, useState} from 'react';
 import {Pressable, SectionList, StyleSheet, View} from 'react-native';
 import {useDispatch, useSelector} from 'react-redux';
-import {displayPhone, flag, phoneCountry} from '../phone';
+import {displayPhone} from '../phone';
 import {actions, groupPeople} from '../store/slice';
-import {Button, Empty, Field, IconButton, Sheet, Txt} from '../ui/kit';
+import {
+  ActionRow,
+  Button,
+  Empty,
+  Field,
+  Header,
+  IconButton,
+  Sheet,
+  Txt,
+} from '../ui/kit';
 import {useTheme} from '../ui/theme';
 import {Banner} from '../ads';
 import {formatWhen, t} from '../i18n';
+import HistorySheet from './HistorySheet';
 import {page} from './page';
 
 const PersonSheet = ({person, onClose, onDelete}) => {
+  const theme = useTheme();
   const dispatch = useDispatch();
   const [name, setName] = useState(person.name);
   const save = () => {
@@ -18,17 +29,15 @@ const PersonSheet = ({person, onClose, onDelete}) => {
   };
   return (
     <Sheet
-      title={t.editPerson}
+      title={displayPhone(person.phone)}
       onClose={onClose}
       footer={
         <>
-          <Button quiet icon="trash" label={t.delete} onPress={onDelete} />
+          <Button quiet label={t.delete} onPress={onDelete} />
           <Button label={t.save} onPress={save} style={page.fill} />
         </>
       }>
-      <Txt kind="label">{displayPhone(person.phone)}</Txt>
       <Field
-        autoFocus
         value={name}
         onChangeText={setName}
         placeholder={t.name}
@@ -36,15 +45,30 @@ const PersonSheet = ({person, onClose, onDelete}) => {
         maxLength={60}
         onSubmitEditing={save}
       />
+      <ActionRow
+        icon={person.favorite ? 'star' : 'starOutline'}
+        color={person.favorite ? theme.accent : undefined}
+        label={person.favorite ? t.unfavorite : t.favorite}
+        onPress={() =>
+          dispatch(
+            actions.updatePerson({
+              phone: person.phone,
+              favorite: !person.favorite,
+            }),
+          )
+        }
+      />
     </Sheet>
   );
 };
 
-const People = ({onPick, notify}) => {
+const People = ({onPick, onPickMessage, notify, action}) => {
   const theme = useTheme();
   const dispatch = useDispatch();
   const people = useSelector(state => state.wago.people);
-  const [editing, setEditing] = useState(null);
+  const [history, setHistory] = useState(false);
+  const [editingPhone, setEditing] = useState(null);
+  const editing = people.find(x => x.phone === editingPhone);
   const sections = useMemo(() => {
     const groups = groupPeople(people);
     return ['favorites', 'frequent', 'recent']
@@ -62,11 +86,20 @@ const People = ({onPick, notify}) => {
 
   return (
     <View style={page.fill}>
+      <Header title={t.people}>
+        <IconButton
+          name="history"
+          label={t.history}
+          color={theme.muted}
+          onPress={() => setHistory(true)}
+        />
+        {action}
+      </Header>
       <SectionList
         sections={sections}
         keyExtractor={person => person.phone}
         stickySectionHeadersEnabled={false}
-        contentContainerStyle={[page.content, styles.list]}
+        contentContainerStyle={page.content}
         ListEmptyComponent={
           <Empty
             icon="peopleOutline"
@@ -76,7 +109,13 @@ const People = ({onPick, notify}) => {
             onAction={() => onPick('')}
           />
         }
-        ListFooterComponent={people.length > 3 ? <Banner /> : null}
+        ListFooterComponent={
+          people.length > 3 ? (
+            <View style={styles.ad}>
+              <Banner />
+            </View>
+          ) : null
+        }
         renderSectionHeader={({section}) => (
           <Txt
             kind="label"
@@ -87,7 +126,6 @@ const People = ({onPick, notify}) => {
         )}
         renderItem={({item}) => {
           const number = displayPhone(item.phone);
-          const iso = phoneCountry(item.phone);
           const detail = [
             item.name && number,
             item.lastAt > 0 && formatWhen(item.lastAt),
@@ -96,59 +134,40 @@ const People = ({onPick, notify}) => {
             .filter(Boolean)
             .join(' · ');
           return (
-            <View style={[styles.row, {backgroundColor: theme.card}]}>
+            <View style={[page.row, {borderColor: theme.line}]}>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`${item.name || number}, ${detail}`}
                 android_ripple={{color: theme.line}}
                 onPress={() => onPick(item.phone)}
                 style={styles.person}>
-                <View style={[styles.avatar, {backgroundColor: theme.tint}]}>
-                  <Txt kind="heading" color={theme.onTint}>
-                    {item.name
-                      ? [...item.name][0].toLocaleUpperCase('tr')
-                      : iso
-                      ? flag(iso)
-                      : '#'}
+                <Txt kind="strong" numberOfLines={1}>
+                  {item.name || number}
+                </Txt>
+                {detail !== '' && (
+                  <Txt kind="small" numberOfLines={1}>
+                    {detail}
                   </Txt>
-                </View>
-                <View style={page.fill}>
-                  <Txt kind="strong" numberOfLines={1}>
-                    {item.name || number}
-                  </Txt>
-                  {detail !== '' && (
-                    <Txt kind="small" numberOfLines={2}>
-                      {detail}
-                    </Txt>
-                  )}
-                </View>
+                )}
               </Pressable>
               <IconButton
-                name={item.favorite ? 'star' : 'starOutline'}
-                label={`${item.name || number}: ${
-                  item.favorite ? t.unfavorite : t.favorite
-                }`}
-                selected={item.favorite}
-                color={item.favorite ? theme.accent : theme.muted}
-                onPress={() =>
-                  dispatch(
-                    actions.updatePerson({
-                      phone: item.phone,
-                      favorite: !item.favorite,
-                    }),
-                  )
-                }
-              />
-              <IconButton
-                name="edit"
+                name="more"
+                style={page.end}
                 label={`${item.name || number}: ${t.editPerson}`}
                 color={theme.muted}
-                onPress={() => setEditing(item)}
+                onPress={() => setEditing(item.phone)}
               />
             </View>
           );
         }}
       />
+      {history && (
+        <HistorySheet
+          notify={notify}
+          onClose={() => setHistory(false)}
+          onPick={onPickMessage}
+        />
+      )}
       {editing && (
         <PersonSheet
           person={editing}
@@ -161,30 +180,14 @@ const People = ({onPick, notify}) => {
 };
 
 const styles = StyleSheet.create({
-  list: {gap: 8},
-  sectionTitle: {marginTop: 12},
-  row: {
-    borderRadius: 18,
-    overflow: 'hidden',
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingRight: 4,
-  },
+  sectionTitle: {paddingTop: 20, paddingBottom: 4},
   person: {
     flex: 1,
-    minHeight: 72,
-    padding: 12,
-    gap: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  avatar: {
-    width: 46,
-    height: 46,
-    borderRadius: 16,
-    alignItems: 'center',
+    minHeight: 64,
+    paddingVertical: 10,
     justifyContent: 'center',
   },
+  ad: {paddingTop: 32},
 });
 
 export default People;

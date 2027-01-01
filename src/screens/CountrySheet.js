@@ -76,7 +76,7 @@ const CountrySheet = ({selected, onSelect, onClose}) => {
             <Txt style={styles.name}>{countryName(iso, language)}</Txt>
             <Txt color={theme.muted}>+{callingCode(iso)}</Txt>
             {iso === selected && (
-              <Icon name="checkPlain" size={20} color={theme.good} />
+              <Icon name="checkPlain" size={20} color={theme.accent} />
             )}
           </Pressable>
         )}

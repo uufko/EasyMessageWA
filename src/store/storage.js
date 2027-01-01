@@ -48,6 +48,30 @@ const readV2 = data => ({
       })),
     'id',
   ),
+  tasks: uniqueBy(
+    list(data.tasks)
+      .filter(x => text(x?.id) && /^\+\d{5,15}$/.test(x.phone))
+      .map(x => ({
+        id: x.id,
+        name: text(x.name),
+        phone: x.phone,
+        templateId: text(x.templateId) || null,
+        text: text(x.text),
+      })),
+    'id',
+  ),
+  history: uniqueBy(
+    list(data.history)
+      .filter(x => text(x?.id) && /^\+\d{5,15}$/.test(x.phone))
+      .map(x => ({
+        id: x.id,
+        phone: x.phone,
+        text: text(x.text),
+        at: time(x.at),
+      })),
+    'id',
+  ),
+  keepHistory: data.keepHistory === true,
   themeMode: THEMES.includes(data.themeMode) ? data.themeMode : 'system',
   app: data.app === 'business' ? 'business' : 'whatsapp',
   templateId: text(data.templateId) || null,

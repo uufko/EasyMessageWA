@@ -27,7 +27,9 @@ test.each([
 });
 
 test('metnin içindeki numarayı bulur', () => {
-  expect(extractNumber('Ali: 0532 123 45 67, akşam ara')).toBe('0532 123 45 67');
+  expect(extractNumber('Ali: 0532 123 45 67, akşam ara')).toBe(
+    '0532 123 45 67',
+  );
   expect(extractNumber('tel +49 (151) 234-56789.')).toBe('+49 (151) 234-56789');
   expect(extractNumber('numara yok 123')).toBe('');
 });

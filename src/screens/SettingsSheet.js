@@ -1,8 +1,8 @@
 import React from 'react';
-import {StyleSheet, View} from 'react-native';
+import {StyleSheet} from 'react-native';
 import {useDispatch, useSelector} from 'react-redux';
 import {actions} from '../store/slice';
-import {Button, Chip, Sheet, Txt} from '../ui/kit';
+import {Button, Segmented, Sheet, Txt} from '../ui/kit';
 import {showAdChoices, useAds} from '../ads';
 import {t} from '../i18n';
 
@@ -13,32 +13,22 @@ const SettingsSheet = ({onClose, notify}) => {
   return (
     <Sheet title={t.settings} onClose={onClose}>
       <Txt kind="label">{t.theme}</Txt>
-      <View style={styles.row}>
-        {['system', 'light', 'dark'].map(mode => (
-          <Chip
-            key={mode}
-            label={t.themes[mode]}
-            selected={mode === themeMode}
-            onPress={() => dispatch(actions.setThemeMode(mode))}
-          />
-        ))}
-      </View>
-      <Txt kind="label">{t.app}</Txt>
-      <View style={styles.row}>
-        {[
+      <Segmented
+        value={themeMode}
+        onChange={mode => dispatch(actions.setThemeMode(mode))}
+        options={['system', 'light', 'dark'].map(x => [x, t.themes[x]])}
+      />
+      <Txt kind="label" style={styles.gap}>
+        {t.app}
+      </Txt>
+      <Segmented
+        value={app}
+        onChange={key => dispatch(actions.setApp(key))}
+        options={[
           ['whatsapp', 'WhatsApp'],
           ['business', 'WhatsApp Business'],
-        ].map(([key, label]) => (
-          <Chip
-            key={key}
-            label={label}
-            selected={key === app}
-            onPress={() => dispatch(actions.setApp(key))}
-          />
-        ))}
-      </View>
-      <Txt kind="label">{t.privacyTitle}</Txt>
-      <Txt>{t.privacy}</Txt>
+        ]}
+      />
       {choices && (
         <Button
           quiet
@@ -46,7 +36,10 @@ const SettingsSheet = ({onClose, notify}) => {
           onPress={() => showAdChoices().catch(() => notify(t.retry))}
         />
       )}
-      <Txt kind="small" style={styles.tip}>
+      <Txt kind="small" style={styles.gap}>
+        {t.privacy}
+      </Txt>
+      <Txt kind="small" style={styles.last}>
         {t.tip}
       </Txt>
     </Sheet>
@@ -54,8 +47,8 @@ const SettingsSheet = ({onClose, notify}) => {
 };
 
 const styles = StyleSheet.create({
-  row: {flexDirection: 'row', flexWrap: 'wrap', gap: 8},
-  tip: {marginVertical: 8},
+  gap: {marginTop: 12},
+  last: {marginBottom: 12},
 });
 
 export default SettingsSheet;

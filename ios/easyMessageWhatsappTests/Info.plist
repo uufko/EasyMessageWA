@@ -21,8 +21,6 @@
 	<key>CFBundleVersion</key>
 	<string>1</string>
 	<key>UIAppFonts</key>
-	<array>
-		<string>Bricolage-ExtraBold.ttf</string>
-	</array>
+	<array/>
 </dict>
 </plist>

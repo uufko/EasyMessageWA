@@ -50,7 +50,7 @@ export const useAds = () => {
 
 export const showAdChoices = () => AdsConsent.showPrivacyOptionsForm();
 
-export const BANNER_SPACE = 100;
+export const BANNER_SPACE = 50;
 
 // Yüklenemezse yer kaplamaz; düğmelerden uzakta, içeriğin sonunda durur.
 export const Banner = () => {
@@ -62,7 +62,7 @@ export const Banner = () => {
   return (
     <View style={styles.container}>
       <BannerAd
-        size={BannerAdSize.LARGE_BANNER}
+        size={BannerAdSize.BANNER}
         unitId={UNIT}
         requestOptions={{requestNonPersonalizedAdsOnly: limited}}
         onAdFailedToLoad={() => setFailed(true)}

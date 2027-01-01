@@ -6,7 +6,16 @@ export const page = StyleSheet.create({
     width: '100%',
     maxWidth: 640,
     alignSelf: 'center',
-    padding: 16,
-    gap: 14,
+    paddingHorizontal: 20,
+    paddingBottom: 24,
   },
+  wrap: {flexDirection: 'row', flexWrap: 'wrap', gap: 8},
+  // Liste satırı: zemin yok, yalnızca ince ayraç.
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  // Simge, dokunma alanı küçülmeden sağ kenara hizalanır.
+  end: {marginRight: -12},
 });

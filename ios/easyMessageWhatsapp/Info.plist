@@ -48,8 +48,6 @@
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<false/>
 	<key>UIAppFonts</key>
-	<array>
-		<string>Bricolage-ExtraBold.ttf</string>
-	</array>
+	<array/>
 </dict>
 </plist>

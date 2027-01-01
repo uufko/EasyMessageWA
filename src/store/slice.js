@@ -1,7 +1,13 @@
 import {createSlice, nanoid} from '@reduxjs/toolkit';
 import {t} from '../i18n';
 
-export const CATEGORIES = ['general', 'greeting', 'work', 'delivery', 'meeting'];
+export const CATEGORIES = [
+  'general',
+  'greeting',
+  'work',
+  'delivery',
+  'meeting',
+];
 // Favoriler sınıra dahil değildir ve hiçbir zaman kendiliğinden silinmez.
 export const RECENT_LIMIT = 50;
 
@@ -12,11 +18,28 @@ export const newTemplate = (text, category = 'general') => ({
   usedAt: 0,
 });
 
+export const newTask = (phone = '', templateId = null) => ({
+  id: nanoid(8),
+  name: '',
+  phone,
+  templateId,
+  text: '',
+});
+
+// Şablon silinmişse görevdeki son metin kullanılır.
+export const taskText = (task, templates) =>
+  templates.find(x => x.id === task.templateId)?.text ?? task.text;
+
+export const HISTORY_LIMIT = 100;
+
 export const initialState = {
   hydrated: false,
   country: 'TR',
   people: [], // {phone, name, favorite, count, lastAt}
   templates: [],
+  tasks: [], // {id, name, phone, templateId, text}
+  history: [], // {id, phone, text, at}
+  keepHistory: false,
   themeMode: 'system',
   app: 'whatsapp',
   // Son seçilen şablonun metni yeniden açılışta mesaj alanına gelir.
@@ -40,10 +63,14 @@ const slice = createSlice({
       state.app = payload;
     },
     messageSent: {
-      prepare: (phone, templateId = null, now = Date.now()) => ({
-        payload: {phone, templateId, now},
+      prepare: (phone, templateId = null, now = Date.now(), text = '') => ({
+        payload: {phone, templateId, now, text, id: nanoid(8)},
       }),
-      reducer(state, {payload: {phone, templateId, now}}) {
+      reducer(state, {payload: {phone, templateId, now, text, id}}) {
+        if (state.keepHistory) {
+          state.history.unshift({id, phone, text, at: now});
+          state.history.splice(HISTORY_LIMIT);
+        }
         const person = state.people.find(p => p.phone === phone);
         if (person) {
           person.count += 1;
@@ -105,6 +132,11 @@ const slice = createSlice({
       },
     },
     removeTemplate(state, {payload}) {
+      for (const task of state.tasks) {
+        if (task.templateId === payload) {
+          task.text = taskText(task, state.templates);
+        }
+      }
       state.templates = state.templates.filter(x => x.id !== payload);
       if (state.templateId === payload) {
         state.templateId = null;
@@ -114,6 +146,28 @@ const slice = createSlice({
       if (!state.templates.some(x => x.id === template.id)) {
         state.templates.splice(index, 0, template);
       }
+    },
+    saveTask(state, {payload}) {
+      const index = state.tasks.findIndex(x => x.id === payload.id);
+      if (index >= 0) {
+        state.tasks[index] = payload;
+      } else {
+        state.tasks.unshift(payload);
+      }
+    },
+    removeTask(state, {payload}) {
+      state.tasks = state.tasks.filter(x => x.id !== payload);
+    },
+    restoreTask(state, {payload: {task, index}}) {
+      if (!state.tasks.some(x => x.id === task.id)) {
+        state.tasks.splice(index, 0, task);
+      }
+    },
+    setKeepHistory(state, {payload}) {
+      state.keepHistory = payload;
+    },
+    setHistory(state, {payload}) {
+      state.history = payload;
     },
     selectTemplate(state, {payload}) {
       state.templateId = payload;

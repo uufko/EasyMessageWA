@@ -14,8 +14,8 @@ import {useDispatch, useSelector} from 'react-redux';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {installedApps} from '../native/chat';
 import {extractNumber, fieldNumber, formatTyping} from '../phone';
-import {actions} from '../store/slice';
-import {Appear, Icon, IconButton, Snackbar, Txt} from '../ui/kit';
+import {actions, taskText} from '../store/slice';
+import {Appear, Header, Icon, IconButton, Snackbar, Txt} from '../ui/kit';
 import {useTheme} from '../ui/theme';
 import {t} from '../i18n';
 import Compose from './Compose';
@@ -53,6 +53,7 @@ const Main = () => {
   const [snack, setSnack] = useState(null);
   const [draft, replaceDraft] = useState(() => ({
     number: '',
+    values: {},
     message: templates.find(x => x.id === templateId)?.text ?? '',
   }));
   const setDraft = useCallback(
@@ -112,6 +113,21 @@ const Main = () => {
     return () => subscription.remove();
   }, [tab]);
 
+  const open = (phone, message, id) => {
+    setDraft({number: fieldNumber(phone, country), message, values: {}});
+    dispatch(actions.selectTemplate(id));
+    setTab('compose');
+  };
+
+  const openSettings = (
+    <IconButton
+      name="settings"
+      label={t.settings}
+      color={theme.muted}
+      onPress={() => setSettings(true)}
+    />
+  );
+
   return (
     <KeyboardAvoidingView
       behavior="padding"
@@ -124,29 +140,32 @@ const Main = () => {
           paddingRight: insets.right,
         },
       ]}>
-      <View style={styles.top}>
-        <Txt kind="title" style={page.fill} numberOfLines={1} adjustsFontSizeToFit>
-          {tab === 'compose' ? t.headline : t[tab]}
-        </Txt>
-        <IconButton
-          name="settings"
-          label={t.settings}
-          onPress={() => setSettings(true)}
-        />
-      </View>
       <View style={page.fill}>
         <Appear key={tab} style={page.fill}>
           {tab === 'compose' && (
-            <Compose
-              draft={draft}
-              setDraft={setDraft}
-              installed={installed}
-              keyboard={keyboard}
-              notify={notify}
-            />
+            <>
+              <Header
+                title="WAGo!"
+                left={
+                  <View style={styles.logo}>
+                    <Icon name="send" size={20} color={theme.accent} />
+                  </View>
+                }>
+                {openSettings}
+              </Header>
+              <Compose
+                draft={draft}
+                setDraft={setDraft}
+                installed={installed}
+                keyboard={keyboard}
+                notify={notify}
+              />
+            </>
           )}
           {tab === 'people' && (
             <People
+              onPickMessage={entry => open(entry.phone, entry.text, null)}
+              action={openSettings}
               notify={notify}
               onPick={number => {
                 setDraft({number: number && fieldNumber(number, country)});
@@ -156,6 +175,11 @@ const Main = () => {
           )}
           {tab === 'templates' && (
             <Templates
+              number={draft.number}
+              onUseTask={task =>
+                open(task.phone, taskText(task, templates), task.templateId)
+              }
+              action={openSettings}
               notify={notify}
               onUse={template => {
                 setDraft({message: template.text});
@@ -175,7 +199,6 @@ const Main = () => {
           style={[
             styles.tabs,
             {
-              backgroundColor: theme.card,
               borderColor: theme.line,
               paddingBottom: insets.bottom,
             },
@@ -191,8 +214,16 @@ const Main = () => {
                 accessibilityLabel={t[key]}
                 onPress={() => setTab(key)}
                 style={[styles.tab, compact && styles.compactTab]}>
-                <Icon name={selected ? icon : outline} color={color} />
-                <Txt kind="label" color={color} numberOfLines={1}>
+                <Icon
+                  name={selected ? icon : outline}
+                  size={22}
+                  color={color}
+                />
+                <Txt
+                  color={color}
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={1.3}
+                  style={styles.tabText}>
                   {t[key]}
                 </Txt>
               </Pressable>
@@ -208,26 +239,19 @@ const Main = () => {
 };
 
 const styles = StyleSheet.create({
-  top: {
-    width: '100%',
-    maxWidth: 640,
-    alignSelf: 'center',
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingLeft: 16,
-    paddingRight: 4,
-  },
+  logo: {paddingLeft: 20, paddingRight: 8},
   snackArea: {...StyleSheet.absoluteFillObject, alignItems: 'center'},
   tabs: {
-    borderTopWidth: 1,
+    borderTopWidth: StyleSheet.hairlineWidth,
     flexDirection: 'row',
     justifyContent: 'center',
   },
+  tabText: {fontSize: 12, lineHeight: 16, fontWeight: '500'},
   compactTab: {flexDirection: 'row', minHeight: 48, gap: 8},
   tab: {
     flex: 1,
     maxWidth: 200,
-    minHeight: 60,
+    minHeight: 56,
     gap: 2,
     alignItems: 'center',
     justifyContent: 'center',

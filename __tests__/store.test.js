@@ -3,10 +3,13 @@ import {connectStorage, createStore} from '../src/store';
 import {
   actions,
   groupPeople,
+  newTask,
   quickTemplates,
   RECENT_LIMIT,
+  taskText,
 } from '../src/store/slice';
 import {migrateV1, oldDate} from '../src/store/storage';
+import {autoValues, fieldNames, fillFields} from '../src/fields';
 import {strings} from '../src/i18n';
 
 const flush = () => new Promise(resolve => setImmediate(resolve));
@@ -158,4 +161,29 @@ test('iki dilde aynı metinler var', () => {
       v && typeof v === 'object' ? keys(v).map(x => `${k}.${x}`) : [k],
     );
   expect(keys(strings.tr)).toEqual(keys(strings.en));
+});
+
+test('alanlar büyük/küçük harfe bakmaz, boş kalan alan metinde durur', () => {
+  const text = 'Sayın {İsim}, { Tutar } ve {isim} {} {tarih}';
+  const names = fieldNames(text);
+  expect(names).toEqual(['isim', 'tutar', 'tarih']);
+  const values = autoValues(names, 'Ali $& Can', new Date(2027, 0, 5));
+  expect(values.tarih).toMatch(/^5 .+ 2027$/);
+  expect(fillFields(text, {...values, tarih: ''})).toBe(
+    'Sayın Ali $& Can, { Tutar } ve Ali $& Can {} {tarih}',
+  );
+});
+
+test('görevler ve geçmiş kaydolur, şablon silinince görev metni kalır', async () => {
+  const store = await open();
+  const template = wago(store).templates[2];
+  store.dispatch(actions.saveTask(newTask('+905321234567', template.id)));
+  store.dispatch(actions.removeTemplate(template.id));
+  store.dispatch(actions.setKeepHistory(true));
+  store.dispatch(actions.messageSent('+905321234567', null, 7, 'Selam'));
+  await flush();
+  const state = wago(await open());
+  expect(taskText(state.tasks[0], state.templates)).toBe(template.text);
+  expect(state.history[0]).toMatchObject({text: 'Selam', at: 7});
+  expect(state.keepHistory).toBe(true);
 });
