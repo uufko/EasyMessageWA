@@ -50,10 +50,6 @@
 	<key>UIAppFonts</key>
 	<array>
 		<string>bont.otf</string>
-		<string>Mina-Bold.ttf</string>
-		<string>Mina-Regular.ttf</string>
-		<string>Preahvihear-Regular.ttf</string>
-		<string>Raleway-VariableFont_wght.ttf</string>
 	</array>
 </dict>
 </plist>
