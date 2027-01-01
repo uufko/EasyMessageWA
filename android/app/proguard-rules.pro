@@ -8,3 +8,7 @@
 #   http://developer.android.com/guide/developing/tools/proguard.html
 
 # Add any project specific keep options here:
+
+# Reklam SDK'sinin kullandigi WorkManager, Room veritabanini yansima ile olusturur.
+# Kurucu silinirse uygulama acilista coker.
+-keep class * extends androidx.room.RoomDatabase { <init>(); }
